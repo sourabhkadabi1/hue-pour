@@ -21,6 +21,7 @@ const Economy = (() => {
       tubes:          'hue_pour_tubes',
       highestLevel:   'hue_pour_highest_level',
       lastRewardedAt: 'hue_pour_last_rewarded_at',
+      realmChests:    'hue_pour_realm_chests',
     },
     earn: {
       levelWin:          10,
@@ -198,6 +199,18 @@ const Economy = (() => {
           MAGENTA:   '#D649A8',
         },
       },
+    ],
+    realms: [
+      { index: 1,  worldArt: 'meadow',  themeId: 'forest',     hues: ['RED', 'YELLOW', 'BLUE', 'ORANGE', 'GREEN', 'PURPLE'],            midCoins: 60,  finCoins: 120, desc: 'Sunlit springs & primary fusion basics' },
+      { index: 2,  worldArt: 'grove',   themeId: 'nightwoods', hues: ['RED', 'YELLOW', 'BLUE', 'ORANGE', 'GREEN', 'PURPLE'],            midCoins: 75,  finCoins: 140, desc: 'Moonlit pines & layered 3-target pours' },
+      { index: 3,  worldArt: 'caverns', themeId: 'doodle',     hues: ['RED', 'YELLOW', 'BLUE', 'ORANGE', 'GREEN', 'PURPLE'],            midCoins: 90,  finCoins: 160, desc: 'Glowing crystal vaults with 1 spare tube' },
+      { index: 4,  worldArt: 'oasis',   themeId: 'desert',     hues: ['VERMILION', 'AMBER', 'LIME', 'TEAL', 'INDIGO', 'MAGENTA'],       midCoins: 110, finCoins: 180, desc: 'Golden pyramids unveiling 6 tertiary hues' },
+      { index: 5,  worldArt: 'neon',    themeId: 'skyline',    hues: ['VERMILION', 'TEAL', 'INDIGO', 'MAGENTA', 'ORANGE', 'AMBER'],     midCoins: 125, finCoins: 200, desc: 'Midnight skyscrapers & 5-target alchemy' },
+      { index: 6,  worldArt: 'cosmos',  themeId: 'cosmos',     hues: ['YELLOW', 'BLUE', 'PURPLE', 'TEAL', 'AMBER', 'MAGENTA'],          midCoins: 140, finCoins: 220, desc: 'Ringed nebula orbits & six-bottle mastery' },
+      { index: 7,  worldArt: 'sunken',  themeId: 'abyss',      hues: ['BLUE', 'TEAL', 'GREEN', 'LIME', 'INDIGO', 'MAGENTA'],            midCoins: 160, finCoins: 240, desc: 'Bioluminescent reefs & sunken relics' },
+      { index: 8,  worldArt: 'candy',   themeId: 'sunset',     hues: ['RED', 'VERMILION', 'ORANGE', 'AMBER', 'YELLOW', 'MAGENTA'],      midCoins: 180, finCoins: 260, desc: 'Crimson canyon clouds & eight-tube craft' },
+      { index: 9,  worldArt: 'aurora',  themeId: 'aurora',     hues: ['LIME', 'TEAL', 'BLUE', 'INDIGO', 'PURPLE', 'MAGENTA'],           midCoins: 200, finCoins: 300, desc: 'Shining polar peaks & grand nine-target runs' },
+      { index: 10, worldArt: 'lotus',   themeId: 'lilypad',    hues: ['RED', 'ORANGE', 'YELLOW', 'GREEN', 'TEAL', 'PURPLE'],            midCoins: 220, finCoins: 350, desc: 'Infinite emerald sanctuary for Grand Alchemists' },
     ],
   };
 
@@ -611,6 +624,64 @@ const Economy = (() => {
     return { ok: true, price, balance: getBalance(), palette: getActivePalette() };
   }
 
+  /* ---------- Offline Realm Star Chests & World Metadata ---------- */
+  let _memRealmChests = null;
+
+  function _loadRealmChests() {
+    const raw = _readJSON(CONFIG.storageKeys.realmChests, null);
+    const st = raw && typeof raw.claimed === 'object' && raw.claimed
+      ? { claimed: Object.assign({}, raw.claimed) }
+      : (_memRealmChests ? { claimed: Object.assign({}, _memRealmChests.claimed) } : { claimed: {} });
+    _memRealmChests = st;
+    return st;
+  }
+
+  function _saveRealmChests(st) {
+    _memRealmChests = { claimed: Object.assign({}, st.claimed) };
+    _writeJSON(CONFIG.storageKeys.realmChests, st);
+  }
+
+  function getRealmMeta(realmIndex) {
+    return CONFIG.realms.find(r => r.index === realmIndex) || CONFIG.realms[0];
+  }
+
+  function getRealmChestsStatus(realmIndex, earnedStars, maxStars, finaleCleared) {
+    const meta = getRealmMeta(realmIndex);
+    const st = _loadRealmChests();
+    const midReq = Math.max(3, Math.ceil((maxStars || 45) * 0.4));
+    const midKey = realmIndex + '_mid';
+    const finKey = realmIndex + '_fin';
+    const midClaimed = !!st.claimed[midKey];
+    const finClaimed = !!st.claimed[finKey];
+    const midState = midClaimed ? 'claimed' : (earnedStars >= midReq ? 'ready' : 'locked');
+    const finReady = !!finaleCleared || earnedStars >= maxStars;
+    const finState = finClaimed ? 'claimed' : (finReady ? 'ready' : 'locked');
+    return {
+      realmIndex,
+      meta,
+      midReq,
+      midCoins: meta.midCoins,
+      finCoins: meta.finCoins,
+      midState,
+      finState,
+    };
+  }
+
+  function claimRealmChest(realmIndex, tier, earnedStars, maxStars, finaleCleared) {
+    const info = getRealmChestsStatus(realmIndex, earnedStars, maxStars, finaleCleared);
+    const isFin = tier === 'fin';
+    const state = isFin ? info.finState : info.midState;
+    if (state !== 'ready') {
+      return { ok: false, reason: state, balance: getBalance() };
+    }
+    const coins = isFin ? info.finCoins : info.midCoins;
+    const st = _loadRealmChests();
+    st.claimed[realmIndex + (isFin ? '_fin' : '_mid')] = true;
+    _saveRealmChests(st);
+    const balance = earn(coins);
+    return { ok: true, coins, balance, tier: isFin ? 'fin' : 'mid', realmIndex };
+  }
+
   return {
     CONFIG,
     getBalance,
@@ -638,6 +709,9 @@ const Economy = (() => {
     getDisplayHex,
     selectPalette,
     buyPalette,
+    getRealmMeta,
+    getRealmChestsStatus,
+    claimRealmChest,
   };
 })();
 

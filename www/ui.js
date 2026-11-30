@@ -1969,6 +1969,12 @@ const dom = {
   btnHomeSettings:  $('btn-home-settings'),
   btnHomeRemoveAds: $('btn-home-remove-ads'),
   btnHomeModes:     $('btn-home-modes'),
+  btnHomeNav:       $('btn-home-nav'),
+  homeAtelierView:  $('home-atelier-view'),
+  realmsView:       $('realms-view'),
+  realmsTotalStars: $('realms-total-stars'),
+  btnRealmsContinue:$('btn-realms-continue'),
+  realmsCardsList:  $('realms-cards-list'),
   homeDailyCaption: $('home-daily-caption'),
   homeSceneCanvas:  $('home-scene-canvas'),
   modesOverlay:     $('modes-overlay'),
@@ -2220,7 +2226,9 @@ function _applySettings() {
 function _bindEvents() {
   dom.btnPlay.addEventListener('click',         () => { Sound.select(); _startLevel(_st.levelNum); });
   dom.btnDaily.addEventListener('click',        () => { Sound.select(); _startDaily(); });
-  if (dom.btnHomeModes)     dom.btnHomeModes.addEventListener('click',  () => { Sound.select(); _renderRealmJourney(); _showOverlay(dom.modesOverlay, true); });
+  if (dom.btnHomeModes)     dom.btnHomeModes.addEventListener('click',  () => { Sound.select(); _switchHomeTab('realms'); });
+  if (dom.btnHomeNav)       dom.btnHomeNav.addEventListener('click',    () => { Sound.select(); _switchHomeTab('home'); });
+  if (dom.btnRealmsContinue)dom.btnRealmsContinue.addEventListener('click', () => { Sound.select(); _startLevel(_getFrontierLevel()); });
   if (dom.btnCloseModes)    dom.btnCloseModes.addEventListener('click', () => { Sound.select(); _showOverlay(dom.modesOverlay, false); });
   if (dom.btnModesDaily)    dom.btnModesDaily.addEventListener('click', () => { Sound.select(); _showOverlay(dom.modesOverlay, false); _startDaily(); });
   if (dom.btnHomeRemoveAds) dom.btnHomeRemoveAds.addEventListener('click', _buyRemoveAds);
@@ -3208,11 +3216,16 @@ function _updateHome() {
   _refreshWalletUI(false);
   _updateRewardedAdButtons();
   _updateProgress();
-  _startHomeScene();
+  if (_homeTab === 'realms') {
+    _switchHomeTab('realms');
+  } else {
+    _switchHomeTab('home');
+  }
 }
 
 function _goHome() {
   Sound.stopAmbience();
+  _homeTab = 'home';
   _st.mode = 'home'; _st.animating = false; _st.won = false; _st.hintMove = null;
   _anim = null;
   if (_movesTimer) { clearInterval(_movesTimer); _movesTimer = null; }
@@ -3533,7 +3546,8 @@ function _onWin() {
     if (!prev || stars>prev.stars || (stars===prev.stars && moves<prev.moves))
       _best[_st.levelNum] = { moves, stars };
     if (_st.mode === 'level') {
-      _st.levelNum++;
+      const prevFrontier = (typeof Economy !== 'undefined' && Economy.getHighestLevel) ? Economy.getHighestLevel() : _st.levelNum;
+      _st.levelNum = Math.max(prevFrontier, _st.levelNum + 1);
       if (typeof Economy !== 'undefined' && Economy.setHighestLevel) Economy.setHighestLevel(_st.levelNum);
       _checkMilestone();
     }
@@ -4771,29 +4785,279 @@ function _updateProgress() {
   dom.progressFill.style.width = (done / ws * 100) + '%';
 }
 
-function _renderRealmJourney() {
-  const listEl = dom.realmJourneyList;
-  if (!listEl || typeof PROGRESSION_REALMS === 'undefined') return;
-  listEl.innerHTML = '';
-  const curLvl = _st.levelNum || 1;
-  const bestLvl = (typeof Economy !== 'undefined' && Economy.getHighestLevel)
-    ? Math.max(curLvl, Economy.getHighestLevel())
-    : curLvl;
+let _homeTab = 'home';
+let _expandedRealmIdx = null;
+
+function _getFrontierLevel() {
+  const bestLvl = (typeof Economy !== 'undefined' && Economy.getHighestLevel) ? Economy.getHighestLevel() : 1;
+  return Math.max(_st.levelNum || 1, bestLvl);
+}
+
+function _getRealmStats(realm, frontierLvl) {
+  const start = realm.start;
+  const end = isFinite(realm.end) ? realm.end : Math.max(start + 14, frontierLvl + 2);
+  const count = end - start + 1;
+  let earnedStars = 0;
+  let clearedCount = 0;
+  for (let lv = start; lv <= end; lv++) {
+    const rec = _best[lv];
+    if (rec && rec.stars > 0) {
+      earnedStars += Math.min(3, rec.stars);
+      clearedCount++;
+    }
+  }
+  const maxStars = count * 3;
+  const finaleCleared = isFinite(realm.end) ? (frontierLvl > realm.end || !!(_best[realm.end] && _best[realm.end].stars > 0)) : false;
+  return { start, end, count, earnedStars, maxStars, clearedCount, finaleCleared };
+}
+
+function _paintRealmWorldCanvas(cvs, meta) {
+  if (!cvs || !cvs.getContext) return;
+  const W = 340, H = 120;
+  cvs.width = W; cvs.height = H;
+  const ctx = cvs.getContext('2d');
+  ctx.clearRect(0, 0, W, H);
+  if (typeof _paintSceneTheme === 'function') {
+    _paintSceneTheme(ctx, meta.themeId, W, H, false);
+  }
+  ctx.save();
+  // Extra signature world illustration touches so each Realm reads unmistakably
+  if (meta.worldArt === 'caverns') {
+    ctx.fillStyle = 'rgba(130, 177, 255, 0.28)';
+    [[44, 120, 18, 52], [90, 120, 14, 38], [268, 120, 20, 58], [306, 120, 13, 36]].forEach(c => {
+      ctx.beginPath(); ctx.moveTo(c[0]-c[2], c[1]); ctx.lineTo(c[0], c[1]-c[3]); ctx.lineTo(c[0]+c[2], c[1]); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(179, 229, 252, 0.65)'; ctx.lineWidth = 1.4; ctx.stroke();
+    });
+  } else if (meta.worldArt === 'candy') {
+    ctx.fillStyle = 'rgba(255, 182, 217, 0.28)';
+    [[55, 42, 34, 14], [185, 30, 42, 16], [288, 48, 36, 14]].forEach(cl => {
+      ctx.beginPath(); ctx.ellipse(cl[0], cl[1], cl[2], cl[3], 0, 0, Math.PI * 2); ctx.fill();
+    });
+  } else if (meta.worldArt === 'meadow') {
+    ctx.fillStyle = 'rgba(255, 241, 118, 0.35)';
+    ctx.beginPath(); ctx.arc(284, 28, 18, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function _switchHomeTab(tab) {
+  const isRealms = tab === 'realms';
+  _homeTab = isRealms ? 'realms' : 'home';
+  if (dom.homeAtelierView) dom.homeAtelierView.classList.toggle('hidden', isRealms);
+  if (dom.homeSceneCanvas) dom.homeSceneCanvas.classList.toggle('hidden', isRealms);
+  if (dom.realmsView) {
+    dom.realmsView.classList.toggle('hidden', !isRealms);
+    dom.realmsView.setAttribute('aria-hidden', String(!isRealms));
+  }
+  if (dom.btnHomeNav) {
+    dom.btnHomeNav.classList.toggle('is-active', !isRealms);
+    dom.btnHomeNav.setAttribute('aria-current', !isRealms ? 'page' : 'false');
+  }
+  if (dom.btnHomeModes) {
+    dom.btnHomeModes.classList.toggle('is-active', isRealms);
+    dom.btnHomeModes.setAttribute('aria-current', isRealms ? 'page' : 'false');
+  }
+  if (isRealms) {
+    _stopHomeScene();
+    _renderRealmsView();
+  } else if (_st.mode === 'home') {
+    _startHomeScene();
+  }
+}
+
+function _renderRealmsView() {
+  if (!dom.realmsCardsList || typeof PROGRESSION_REALMS === 'undefined' || typeof Economy === 'undefined') return;
+  const frontier = _getFrontierLevel();
+  const list = dom.realmsCardsList;
+  list.innerHTML = '';
+
+  let totalEarned = 0, totalCap = 0;
+  const activeRealmObj = typeof getLevelConfig === 'function' ? getLevelConfig(frontier) : null;
+  const activeRealmIdx = activeRealmObj ? activeRealmObj.realmIndex : 1;
+  if (_expandedRealmIdx === null) _expandedRealmIdx = activeRealmIdx;
+
   for (let i = 0; i < PROGRESSION_REALMS.length; i++) {
     const r = PROGRESSION_REALMS[i];
-    const isDone = isFinite(r.end) && bestLvl > r.end;
-    const isCur = curLvl >= r.start && curLvl <= r.end;
-    const row = document.createElement('div');
-    row.className = 'realm-row' + (isDone ? ' is-done' : (isCur ? ' is-current' : ''));
-    const spanTxt = isFinite(r.end) ? ('Lv. ' + r.start + '–' + r.end) : ('Lv. ' + r.start + '+');
-    row.innerHTML =
-      '<div class="realm-row-left">' +
-        '<span class="realm-idx-pill">' + (isDone ? '✓' : r.index) + '</span>' +
-        '<span class="realm-name">' + r.name + '</span>' +
+    const stats = _getRealmStats(r, frontier);
+    if (isFinite(r.end)) { totalEarned += stats.earnedStars; totalCap += stats.maxStars; }
+
+    const isUnlocked = frontier >= r.start;
+    const isCurrent = r.index === activeRealmIdx;
+    const isCleared = isFinite(r.end) && stats.finaleCleared;
+    const chests = Economy.getRealmChestsStatus(r.index, stats.earnedStars, stats.maxStars, stats.finaleCleared);
+    const meta = chests.meta;
+
+    const card = document.createElement('article');
+    card.className = 'realm-world-card' +
+      (isCurrent ? ' is-current' : '') +
+      (isCleared ? ' is-cleared' : '') +
+      (!isUnlocked ? ' is-locked' : '');
+
+    // Illustrated World Canvas Hero Header
+    const hero = document.createElement('div');
+    hero.className = 'realm-world-hero';
+    const cvs = document.createElement('canvas');
+    cvs.className = 'realm-world-canvas';
+    _paintRealmWorldCanvas(cvs, meta);
+    hero.appendChild(cvs);
+
+    const statusBadgeClass = !isUnlocked ? 'st-lock' : (isCleared ? 'st-done' : (isCurrent ? 'st-cur' : 'st-done'));
+    const statusText = !isUnlocked ? ('🔒 Lv. ' + r.start) : (isCleared ? '✓ Cleared' : (isCurrent ? ('Playing Lv. ' + frontier) : 'Unlocked'));
+    const spanTxt = isFinite(r.end) ? ('Levels ' + r.start + '–' + r.end) : ('Levels ' + r.start + '+');
+
+    const hueDotsHtml = meta.hues.map(h =>
+      '<span class="rw-hue-dot" style="background:' + _hex(h) + '"></span>'
+    ).join('');
+
+    const scrim = document.createElement('div');
+    scrim.className = 'realm-world-scrim';
+    scrim.innerHTML =
+      '<div class="rw-top-row">' +
+        '<span class="rw-world-pill">WORLD ' + r.index + ' · ' + spanTxt + '</span>' +
+        '<span class="rw-status-badge ' + statusBadgeClass + '">' + statusText + '</span>' +
       '</div>' +
-      '<span class="realm-span">' + (isCur ? ('Current \u2022 ' + spanTxt) : spanTxt) + '</span>';
-    listEl.appendChild(row);
+      '<div class="rw-bot-row">' +
+        '<div>' +
+          '<div class="rw-title">' + r.name + '</div>' +
+          '<div class="rw-desc">' + meta.desc + '</div>' +
+        '</div>' +
+        '<div class="rw-hues-strip" aria-label="Realm hues">' + hueDotsHtml + '</div>' +
+      '</div>';
+    hero.appendChild(scrim);
+    hero.addEventListener('click', () => {
+      if (!isUnlocked) { Toast.show('Reach Level ' + r.start + ' to unlock ' + r.name + '!'); return; }
+      Sound.select();
+      _expandedRealmIdx = _expandedRealmIdx === r.index ? 0 : r.index;
+      _renderRealmsView();
+    });
+    card.appendChild(hero);
+
+    // Star Progress + Claimable Chests + Replay Level Nodes
+    const footer = document.createElement('div');
+    footer.className = 'realm-world-footer';
+
+    const pct = Math.max(0, Math.min(100, (stats.earnedStars / Math.max(1, stats.maxStars)) * 100));
+    const progRow = document.createElement('div');
+    progRow.className = 'rw-progress-chests';
+
+    const starWrap = document.createElement('div');
+    starWrap.className = 'rw-star-track-wrap';
+    starWrap.innerHTML =
+      '<div class="rw-star-meta"><span>★ ' + stats.earnedStars + ' / ' + stats.maxStars + '</span><span>' + stats.clearedCount + '/' + stats.count + ' Lv</span></div>' +
+      '<div class="rw-star-track"><div class="rw-star-fill" style="width:' + pct.toFixed(1) + '%"></div></div>';
+    progRow.appendChild(starWrap);
+
+    const chestsRow = document.createElement('div');
+    chestsRow.className = 'rw-chests-row';
+
+    const chestSpecs = [
+      { tier: 'mid', state: chests.midState, coins: chests.midCoins, req: chests.midReq + '★', icon: '🎁' },
+      { tier: 'fin', state: chests.finState, coins: chests.finCoins, req: 'Finale', icon: '👑' },
+    ];
+    for (let cIdx = 0; cIdx < chestSpecs.length; cIdx++) {
+      const ch = chestSpecs[cIdx];
+      const cBtn = document.createElement('button');
+      cBtn.type = 'button';
+      cBtn.className = 'rw-chest-btn' + (ch.state === 'ready' ? ' is-ready' : (ch.state === 'claimed' ? ' is-claimed' : ''));
+      cBtn.innerHTML = ch.state === 'claimed'
+        ? ('<span>✓</span><span>+' + ch.coins + '</span>')
+        : (ch.state === 'ready'
+          ? ('<span>' + ch.icon + ' +' + ch.coins + '</span><span>CLAIM</span>')
+          : ('<span>' + ch.icon + ' +' + ch.coins + '</span><span>' + ch.req + '</span>'));
+      cBtn.addEventListener('click', (e) => {
+        if (e && e.stopPropagation) e.stopPropagation();
+        if (ch.state === 'locked') {
+          Toast.show(ch.tier === 'mid' ? ('Earn ' + chests.midReq + ' ★ in ' + r.name + ' to unlock!') : ('Clear Level ' + stats.end + ' Finale to claim!'));
+          return;
+        }
+        if (ch.state === 'claimed') return;
+        const prevBal = _getCoinBalance();
+        const res = Economy.claimRealmChest(r.index, ch.tier, stats.earnedStars, stats.maxStars, stats.finaleCleared);
+        if (res.ok) {
+          Sound.coin();
+          _animateWalletCount(prevBal, res.balance);
+          _flyCoinsToWallet(cBtn, 6);
+          _onCoinBalanceChanged();
+          Toast.show('Claimed +' + res.coins + ' coins from ' + r.name + '!');
+          _renderRealmsView();
+        }
+      });
+      chestsRow.appendChild(cBtn);
+    }
+    progRow.appendChild(chestsRow);
+    footer.appendChild(progRow);
+
+    // Quick Action Strip + Expandable Level Orbs for Unlocked Realms
+    if (isUnlocked) {
+      const actRow = document.createElement('div');
+      actRow.className = 'rw-actions-row';
+      const isExp = _expandedRealmIdx === r.index;
+
+      const togBtn = document.createElement('button');
+      togBtn.type = 'button';
+      togBtn.className = 'rw-toggle-levels-btn';
+      togBtn.textContent = isExp ? 'Hide Levels ▲' : 'Replay / Levels ▼';
+      togBtn.addEventListener('click', () => {
+        Sound.select();
+        _expandedRealmIdx = isExp ? 0 : r.index;
+        _renderRealmsView();
+      });
+      actRow.appendChild(togBtn);
+
+      const themeItem = Economy.getThemes(frontier).find(t => t.id === meta.themeId);
+      const thBtn = document.createElement('button');
+      thBtn.type = 'button';
+      thBtn.className = 'rw-theme-btn';
+      thBtn.textContent = themeItem && themeItem.unlocked ? ('Apply ' + themeItem.name) : ('Preview Theme');
+      thBtn.addEventListener('click', () => {
+        Sound.select();
+        if (themeItem && themeItem.unlocked) {
+          Economy.selectTheme(meta.themeId, frontier);
+          _initBg();
+          Toast.show('Theme equipped: ' + themeItem.name);
+        } else {
+          Toast.show('Theme unlocks at Level ' + (themeItem ? themeItem.unlockLevel : r.start));
+        }
+      });
+      actRow.appendChild(thBtn);
+      footer.appendChild(actRow);
+
+      if (isExp) {
+        const grid = document.createElement('div');
+        grid.className = 'rw-level-nodes';
+        const showEnd = isFinite(r.end) ? r.end : Math.max(r.start + 9, frontier);
+        for (let lv = r.start; lv <= showEnd; lv++) {
+          const rec = _best[lv];
+          const lvStars = rec && rec.stars ? rec.stars : 0;
+          const lvOpen = lv <= frontier;
+          const isCurLv = lv === frontier;
+          const node = document.createElement('button');
+          node.type = 'button';
+          node.disabled = !lvOpen;
+          node.className = 'rw-node' + (isCurLv ? ' is-cur' : (lvStars > 0 ? ' is-done' : (!lvOpen ? ' is-locked' : '')));
+          const starStr = lvOpen ? ('★'.repeat(lvStars) + '☆'.repeat(3 - lvStars)) : '🔒';
+          node.innerHTML = '<span class="rw-node-num">' + lv + '</span><span class="rw-node-stars">' + starStr + '</span>';
+          node.addEventListener('click', () => {
+            if (!lvOpen) return;
+            Sound.select();
+            _startLevel(lv);
+          });
+          grid.appendChild(node);
+        }
+        footer.appendChild(grid);
+      }
+    }
+
+    card.appendChild(footer);
+    list.appendChild(card);
   }
+
+  if (dom.realmsTotalStars) dom.realmsTotalStars.textContent = totalEarned + ' / ' + totalCap;
+  if (dom.btnRealmsContinue) dom.btnRealmsContinue.textContent = 'Play Lv. ' + frontier + ' ▶';
+}
+
+function _renderRealmJourney() {
+  _renderRealmsView();
 }
 
 function _checkMilestone() {

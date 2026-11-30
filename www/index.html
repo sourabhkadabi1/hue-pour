@@ -16,63 +16,103 @@
   <div id="home-screen">
     <canvas id="home-scene-canvas" aria-hidden="true"></canvas>
     <div class="home-shell">
-      <div class="home-top-hud">
-        <button id="home-wallet" class="home-coin-pill" type="button" aria-label="Coin wallet">
-          <span class="home-coin-badge">
-            <svg class="coin-icon-svg" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-              <circle cx="12" cy="12" r="10.5" fill="#ffd54f" stroke="#d48800" stroke-width="1.8"/>
-              <circle cx="12" cy="12" r="7" fill="#ffca28" stroke="#fff8e1" stroke-opacity="0.6" stroke-width="1"/>
-              <path d="M12 7.2C13.9 10 15.2 11.7 15.2 13.4a3.2 3.2 0 1 1-6.4 0c0-1.7 1.3-3.4 3.2-6.2z" fill="#e65100"/>
-            </svg>
-            <span class="home-coin-plus">+</span>
-          </span>
-          <span class="wallet-num" id="home-coins-num">0</span>
-        </button>
+      <div id="home-atelier-view" class="home-atelier-view">
+        <div class="home-top-hud">
+          <button id="home-wallet" class="home-coin-pill" type="button" aria-label="Coin wallet">
+            <span class="home-coin-badge">
+              <svg class="coin-icon-svg" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+                <circle cx="12" cy="12" r="10.5" fill="#ffd54f" stroke="#d48800" stroke-width="1.8"/>
+                <circle cx="12" cy="12" r="7" fill="#ffca28" stroke="#fff8e1" stroke-opacity="0.6" stroke-width="1"/>
+                <path d="M12 7.2C13.9 10 15.2 11.7 15.2 13.4a3.2 3.2 0 1 1-6.4 0c0-1.7 1.3-3.4 3.2-6.2z" fill="#e65100"/>
+              </svg>
+              <span class="home-coin-plus">+</span>
+            </span>
+            <span class="wallet-num" id="home-coins-num">0</span>
+          </button>
 
-        <div class="home-top-right">
-          <button id="btn-home-settings" class="home-gear-btn" type="button" aria-label="Settings">
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-              <path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm9.4 4.9c.1-.5.1-.9.1-1.4s0-.9-.1-1.4l2.1-1.6c.2-.1.2-.4.1-.6l-2-3.4c-.1-.2-.4-.3-.6-.2l-2.5 1a7.4 7.4 0 0 0-2.4-1.4l-.4-2.6a.5.5 0 0 0-.5-.4h-4a.5.5 0 0 0-.5.4l-.4 2.6a7.4 7.4 0 0 0-2.4 1.4l-2.5-1a.5.5 0 0 0-.6.2l-2 3.4c-.1.2-.1.5.1.6l2.1 1.6c-.1.5-.1.9-.1 1.4s0 .9.1 1.4L2.4 15c-.2.1-.2.4-.1.6l2 3.4c.1.2.4.3.6.2l2.5-1a7.4 7.4 0 0 0 2.4 1.4l.4 2.6c0 .2.2.4.5.4h4c.3 0 .5-.2.5-.4l.4-2.6a7.4 7.4 0 0 0 2.4-1.4l2.5 1c.2.1.5 0 .6-.2l2-3.4c.1-.2.1-.5-.1-.6l-2.1-1.6z" fill="#fff"/>
+          <div class="home-top-right">
+            <button id="btn-home-settings" class="home-gear-btn" type="button" aria-label="Settings">
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                <path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm9.4 4.9c.1-.5.1-.9.1-1.4s0-.9-.1-1.4l2.1-1.6c.2-.1.2-.4.1-.6l-2-3.4c-.1-.2-.4-.3-.6-.2l-2.5 1a7.4 7.4 0 0 0-2.4-1.4l-.4-2.6a.5.5 0 0 0-.5-.4h-4a.5.5 0 0 0-.5.4l-.4 2.6a7.4 7.4 0 0 0-2.4 1.4l-2.5-1a.5.5 0 0 0-.6.2l-2 3.4c-.1.2-.1.5.1.6l2.1 1.6c-.1.5-.1.9-.1 1.4s0 .9.1 1.4L2.4 15c-.2.1-.2.4-.1.6l2 3.4c.1.2.4.3.6.2l2.5-1a7.4 7.4 0 0 0 2.4 1.4l.4 2.6c0 .2.2.4.5.4h4c.3 0 .5-.2.5-.4l.4-2.6a7.4 7.4 0 0 0 2.4-1.4l2.5 1c.2.1.5 0 .6-.2l2-3.4c.1-.2.1-.5-.1-.6l-2.1-1.6z" fill="#fff"/>
+              </svg>
+            </button>
+            <button id="btn-home-remove-ads" class="home-side-badge ads-badge" type="button" aria-label="Remove Ads">
+              <span class="ads-no-sign">ADS</span>
+              <span class="side-pill-caption">Remove Ads</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="home-side-left">
+          <button id="btn-home-free-coins" class="home-side-badge coins-badge" type="button">
+            <svg viewBox="0 0 28 28" width="32" height="32" aria-hidden="true">
+              <rect x="2" y="6" width="24" height="16" rx="4" fill="#ffb300" stroke="#7c4700" stroke-width="1.6"/>
+              <circle cx="14" cy="14" r="4.5" fill="#fff8e1"/>
+              <polygon points="12.5,11.5 17,14 12.5,16.5" fill="#e65100"/>
             </svg>
+            <span class="reward-btn-main side-pill-title" data-compact="1">+150</span>
+            <span class="side-pill-caption" id="home-ad-meta">10/10 today</span>
           </button>
-          <button id="btn-home-remove-ads" class="home-side-badge ads-badge" type="button" aria-label="Remove Ads">
-            <span class="ads-no-sign">ADS</span>
-            <span class="side-pill-caption">Remove Ads</span>
+
+          <button id="btn-daily" class="home-side-badge daily-badge" type="button" aria-label="Daily Puzzle">
+            <svg viewBox="0 0 28 28" width="30" height="30" aria-hidden="true">
+              <path d="M10 4h8l-1 5 4.5 9.5A4 4 0 0 1 18 24H10a4 4 0 0 1-3.5-5.5L11 9z" fill="#4fc3f7" stroke="#fff" stroke-width="1.6"/>
+              <path d="M8.5 17h11l1.5 3A2.5 2.5 0 0 1 18.8 23H9.2A2.5 2.5 0 0 1 7 20z" fill="#ffd93d"/>
+            </svg>
+            <span class="side-pill-caption" id="home-daily-caption">Daily</span>
           </button>
+        </div>
+
+        <div class="home-center-spacer">
+          <div class="home-brand-tag">
+            <h1 class="home-title-mini">Hue Pour</h1>
+            <div class="home-level-info" id="home-level-info">Level 1 · Sunrise Meadow</div>
+            <div id="home-streak" class="streak-badge hidden">🔥 <span id="streak-num">0</span> day streak</div>
+          </div>
+        </div>
+
+        <div class="home-cta-wrap">
+          <button id="btn-play" class="btn-play-3d" type="button" aria-label="Play">LEVEL 1</button>
         </div>
       </div>
 
-      <div class="home-side-left">
-        <button id="btn-home-free-coins" class="home-side-badge coins-badge" type="button">
-          <svg viewBox="0 0 28 28" width="32" height="32" aria-hidden="true">
-            <rect x="2" y="6" width="24" height="16" rx="4" fill="#ffb300" stroke="#7c4700" stroke-width="1.6"/>
-            <circle cx="14" cy="14" r="4.5" fill="#fff8e1"/>
-            <polygon points="12.5,11.5 17,14 12.5,16.5" fill="#e65100"/>
+      <!-- ===== REALMS ODYSSEY VIEW (10 Illustrated Worlds + Star Chests) ===== -->
+      <section id="realms-view" class="realms-view hidden" aria-hidden="true" aria-label="Realms">
+        <header class="realms-hero-banner">
+          <svg class="realms-banner-art" viewBox="0 0 480 124" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+              <linearGradient id="rlSky" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#3c2a85"/>
+                <stop offset="50%" stop-color="#1d657c"/>
+                <stop offset="100%" stop-color="#2c174d"/>
+              </linearGradient>
+              <linearGradient id="rlAur" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="rgba(105,240,174,0.42)"/>
+                <stop offset="50%" stop-color="rgba(79,195,247,0.48)"/>
+                <stop offset="100%" stop-color="rgba(255,213,79,0.42)"/>
+              </linearGradient>
+            </defs>
+            <rect width="480" height="124" fill="url(#rlSky)"/>
+            <path d="M0 38 Q130 6 250 32 T480 20 L480 58 Q330 40 210 60 T0 48Z" fill="url(#rlAur)"/>
+            <circle cx="88" cy="24" r="1.8" fill="#fffde7"/>
+            <circle cx="194" cy="18" r="1.4" fill="#fffde7"/>
+            <circle cx="348" cy="22" r="2" fill="#ffd54f"/>
+            <circle cx="422" cy="30" r="1.5" fill="#fff"/>
+            <!-- Distant silhouette peaks meeting meadow valley -->
+            <path d="M0 108 L68 58 L138 92 L222 50 L306 94 L394 56 L480 96 L480 124 L0 124Z" fill="#1b1140" opacity="0.85"/>
+            <path d="M0 124 Q140 84 270 108 T480 96 L480 124Z" fill="#12092c"/>
           </svg>
-          <span class="reward-btn-main side-pill-title" data-compact="1">+150</span>
-          <span class="side-pill-caption" id="home-ad-meta">10/10 today</span>
-        </button>
+          <h2 class="realms-hero-title">Realms</h2>
+          <div class="realms-hero-sub">
+            <span class="realms-stars-pill">★ <span id="realms-total-stars">0 / 405</span></span>
+            <button id="btn-realms-continue" class="realms-continue-btn" type="button">Play Lv. 1 ▶</button>
+          </div>
+        </header>
 
-        <button id="btn-daily" class="home-side-badge daily-badge" type="button" aria-label="Daily Puzzle">
-          <svg viewBox="0 0 28 28" width="30" height="30" aria-hidden="true">
-            <path d="M10 4h8l-1 5 4.5 9.5A4 4 0 0 1 18 24H10a4 4 0 0 1-3.5-5.5L11 9z" fill="#4fc3f7" stroke="#fff" stroke-width="1.6"/>
-            <path d="M8.5 17h11l1.5 3A2.5 2.5 0 0 1 18.8 23H9.2A2.5 2.5 0 0 1 7 20z" fill="#ffd93d"/>
-          </svg>
-          <span class="side-pill-caption" id="home-daily-caption">Daily</span>
-        </button>
-      </div>
-
-      <div class="home-center-spacer">
-        <div class="home-brand-tag">
-          <h1 class="home-title-mini">Hue Pour</h1>
-          <div class="home-level-info" id="home-level-info">Level 1 · Sunrise Meadow</div>
-          <div id="home-streak" class="streak-badge hidden">🔥 <span id="streak-num">0</span> day streak</div>
+        <div class="realms-scroll-wrap">
+          <div id="realms-cards-list" class="realms-cards-list"></div>
         </div>
-      </div>
-
-      <div class="home-cta-wrap">
-        <button id="btn-play" class="btn-play-3d" type="button" aria-label="Play">LEVEL 1</button>
-      </div>
+      </section>
 
       <nav class="home-dock" aria-label="Home Navigation">
         <div class="home-dock-inner">
@@ -85,7 +125,7 @@
             </svg>
             <span>Shop</span>
           </button>
-          <div class="home-dock-btn is-active" aria-current="page">
+          <button id="btn-home-nav" class="home-dock-btn is-active" type="button" aria-current="page">
             <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
               <path d="M5 14.5L16 5l11 9.5" fill="none" stroke="#ff7043" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
               <path d="M7.5 14v12a1.5 1.5 0 0 0 1.5 1.5h14a1.5 1.5 0 0 0 1.5-1.5V14L16 6.8z" fill="#fff8e1" stroke="#4a286e" stroke-width="1.4"/>
@@ -94,13 +134,13 @@
               <circle cx="16" cy="14" r="2" fill="#4fc3f7"/>
             </svg>
             <span>Home</span>
-          </div>
-          <button id="btn-home-modes" class="home-dock-btn" type="button" aria-label="Realm Journey">
+          </button>
+          <button id="btn-home-modes" class="home-dock-btn" type="button" aria-label="Realms">
             <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
-              <path d="M9.5 6h13v5.8a6.5 6.5 0 0 1-13 0V6z" fill="#ffd54f" stroke="#8a4f00" stroke-width="1.6"/>
-              <path d="M9.5 7.5H5.8v3a3.5 3.5 0 0 0 3.7 3.5M22.5 7.5h3.7v3a3.5 3.5 0 0 1-3.7 3.5" fill="none" stroke="#ffca28" stroke-width="2" stroke-linecap="round"/>
-              <path d="M16 18v5M11.5 23h9l1 3h-11z" fill="#ffb300" stroke="#8a4f00" stroke-width="1.4" stroke-linejoin="round"/>
-              <path d="M16 8.4l1.1 2.2 2.4.3-1.7 1.7.4 2.4-2.2-1.1-2.2 1.1.4-2.4-1.7-1.7 2.4-.3z" fill="#fffde7"/>
+              <circle cx="16" cy="16" r="10.5" fill="#29b6f6" stroke="#b3e5fc" stroke-width="1.6"/>
+              <path d="M9 14c1.8-2.6 4.5-3.4 6.2-1.8 1.5 1.4.2 3.2 1.8 4.4 1.6 1.2 4.2-.2 5.4 1.6.9 1.4-.4 4.2-2.4 5.2-2.8 1.4-6.4 1.1-8.8-.8-2.4-1.9-3.6-6.2-2.2-8.6z" fill="#66bb6a"/>
+              <ellipse cx="16" cy="16" rx="14" ry="4.8" transform="rotate(-24 16 16)" fill="none" stroke="#ffd54f" stroke-width="2.2"/>
+              <circle cx="24" cy="9" r="2" fill="#fffde7"/>
             </svg>
             <span>Realms</span>
           </button>
@@ -109,10 +149,10 @@
     </div>
   </div>
 
-  <!-- ===== REALM JOURNEY OVERLAY ===== -->
+  <!-- Hidden legacy progress/challenge hooks -->
   <div id="modes-overlay" class="overlay hidden" aria-hidden="true">
-    <div class="overlay-card popup-card-violet realm-journey-card">
-      <div class="popup-ribbon">Realm Journey</div>
+    <div class="overlay-card popup-card-violet">
+      <div class="popup-ribbon">Challenge</div>
       <button id="btn-close-modes" class="popup-close-x" type="button" aria-label="Close">×</button>
       <div class="popup-panel-dark">
         <div id="progress-wrap" class="progress-wrap">
@@ -120,7 +160,6 @@
           <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
         </div>
         <div id="realm-journey-list" class="realm-journey-list"></div>
-        <!-- Hidden compatibility hooks; kept hidden from casual UI -->
         <div class="hidden" aria-hidden="true">
           <input id="code-input" type="text" tabindex="-1">
           <button id="btn-code-go" type="button" tabindex="-1">Go</button>
