@@ -49,7 +49,7 @@
             <circle cx="14" cy="14" r="4.5" fill="#fff8e1"/>
             <polygon points="12.5,11.5 17,14 12.5,16.5" fill="#e65100"/>
           </svg>
-          <span class="reward-btn-main side-pill-title">+150</span>
+          <span class="reward-btn-main side-pill-title" data-compact="1">+150</span>
           <span class="side-pill-caption" id="home-ad-meta">10/10 today</span>
         </button>
 
@@ -166,16 +166,34 @@
           <div id="target-tubes"></div>
           <div id="top-add-tubes" class="top-add-tubes">
             <button id="top-add-slot-0" class="top-add-slot" type="button" aria-label="Extra tube slot 1">
-              <svg class="top-add-svg" viewBox="0 0 28 46" width="24" height="38" aria-hidden="true">
-                <path d="M6 4h16v28a8 8 0 0 1-16 0z" fill="rgba(22,16,44,0.82)" stroke="rgba(255,255,255,0.45)" stroke-width="2"/>
-                <path d="M14 14v10M9 19h10" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+              <svg class="top-add-svg" viewBox="0 0 32 50" width="28" height="42" aria-hidden="true">
+                <defs>
+                  <linearGradient id="slotGlass0" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="rgba(255,255,255,0.34)"/>
+                    <stop offset="40%" stop-color="rgba(160,196,255,0.10)"/>
+                    <stop offset="100%" stop-color="rgba(255,255,255,0.22)"/>
+                  </linearGradient>
+                </defs>
+                <rect x="6" y="3" width="20" height="4" rx="2" fill="rgba(230,240,255,0.45)" stroke="rgba(255,255,255,0.65)" stroke-width="1.2"/>
+                <path d="M8 7h16v28a8 8 0 0 1-16 0z" fill="url(#slotGlass0)" stroke="rgba(255,255,255,0.68)" stroke-width="1.8"/>
+                <line x1="10.5" y1="10" x2="10.5" y2="33" stroke="rgba(255,255,255,0.42)" stroke-width="1.5" stroke-linecap="round"/>
+                <path d="M16 17v10M11 22h10" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
               </svg>
               <span class="top-add-ad-badge" id="top-add-badge-0">AD</span>
             </button>
             <button id="top-add-slot-1" class="top-add-slot" type="button" aria-label="Extra tube slot 2">
-              <svg class="top-add-svg" viewBox="0 0 28 46" width="24" height="38" aria-hidden="true">
-                <path d="M6 4h16v28a8 8 0 0 1-16 0z" fill="rgba(22,16,44,0.82)" stroke="rgba(255,255,255,0.45)" stroke-width="2"/>
-                <path d="M14 14v10M9 19h10" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+              <svg class="top-add-svg" viewBox="0 0 32 50" width="28" height="42" aria-hidden="true">
+                <defs>
+                  <linearGradient id="slotGlass1" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="rgba(255,255,255,0.34)"/>
+                    <stop offset="40%" stop-color="rgba(160,196,255,0.10)"/>
+                    <stop offset="100%" stop-color="rgba(255,255,255,0.22)"/>
+                  </linearGradient>
+                </defs>
+                <rect x="6" y="3" width="20" height="4" rx="2" fill="rgba(230,240,255,0.45)" stroke="rgba(255,255,255,0.65)" stroke-width="1.2"/>
+                <path d="M8 7h16v28a8 8 0 0 1-16 0z" fill="url(#slotGlass1)" stroke="rgba(255,255,255,0.68)" stroke-width="1.8"/>
+                <line x1="10.5" y1="10" x2="10.5" y2="33" stroke="rgba(255,255,255,0.42)" stroke-width="1.5" stroke-linecap="round"/>
+                <path d="M16 17v10M11 22h10" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
               </svg>
               <span class="top-add-ad-badge" id="top-add-badge-1">AD</span>
             </button>
@@ -197,24 +215,26 @@
       <!-- BOTTOM CONTROLS BAR (Hint / Undo / Add Tube AD) -->
       <footer id="game-bottom-bar" class="game-bottom-bar">
         <button id="btn-hint" class="ctrl-pill ctrl-pill-purple" type="button" aria-label="Hint">
-          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
-            <path d="M9 21h6m-5-3h4m-2-2a5 5 0 1 1 3.7-8.3c.7.7 1.1 1.6 1.2 2.6-.1 1-.6 1.9-1.2 2.6-.5.6-.7 1.3-.7 2.1h-4c0-.8-.2-1.5-.7-2.1A4.8 4.8 0 0 1 8 10.3 5 5 0 0 1 12 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <svg viewBox="0 0 28 28" width="27" height="27" aria-hidden="true">
+            <path d="M10.5 22.5h7M11.5 25h5M14 5a6 6 0 0 0-4.2 10.3c.8.8 1.2 1.7 1.2 2.7h6c0-1 .4-1.9 1.2-2.7A6 6 0 0 0 14 5z" fill="rgba(255,235,150,0.22)" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M14 2v1.6M6 6.2l1.2 1.1M22 6.2l-1.2 1.1" stroke="#ffd54f" stroke-width="2" stroke-linecap="round"/>
           </svg>
           <span id="hint-count" class="ctrl-red-badge">1</span>
         </button>
 
         <button id="btn-undo" class="ctrl-pill ctrl-pill-purple" type="button" aria-label="Undo">
-          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
-            <path d="M9 11L4 6.5 9 2v3h5.5a6.5 6.5 0 1 1 0 13H9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <svg viewBox="0 0 28 28" width="27" height="27" aria-hidden="true">
+            <path d="M10.5 13L5 7.8 10.5 2.6v3.4h6a7.2 7.2 0 1 1 0 14.4H9.5" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
           <span id="undo-count" class="ctrl-red-badge">3</span>
         </button>
 
         <button id="btn-add-tube" class="ctrl-pill ctrl-pill-tube" type="button" aria-label="Add extra tube">
           <span id="add-tube-tooltip" class="plus-stuck-tooltip bottom-tooltip">Need room? Tap +</span>
-          <svg viewBox="0 0 24 28" width="24" height="26" aria-hidden="true">
-            <path d="M8 3h8M9.5 3v15.5a2.5 2.5 0 0 0 5 0V3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M12 10v5M9.5 12.5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <svg viewBox="0 0 28 30" width="26" height="28" aria-hidden="true">
+            <rect x="8.5" y="2.5" width="11" height="3" rx="1.5" fill="rgba(255,255,255,0.5)"/>
+            <path d="M10 5.5v16a4 4 0 0 0 8 0v-16z" fill="rgba(128,222,234,0.16)" stroke="#fff" stroke-width="2.1" stroke-linejoin="round"/>
+            <path d="M14 11.5v5.5M11.2 14.2h5.6" stroke="#8ce0ff" stroke-width="2.3" stroke-linecap="round"/>
           </svg>
           <span id="add-tube-badge" class="ctrl-ad-slate">AD</span>
           <span id="add-tube-left" class="ctrl-left-sub">2 left</span>

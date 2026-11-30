@@ -933,6 +933,57 @@ function _bands(tube) {
      waveState {amp, phase}
      opts      {selected, hintSrc, hintDst, completed, noGlass, colorblind}
    =================================================================== */
+function _drawGlassDepthGloss(ctx, shapeId, left, top, w, h) {
+  const id = shapeId || 'classic';
+  ctx.save();
+  // Soft cylindrical body shading clipped to vessel silhouette
+  ctx.beginPath();
+  _vesselPath(ctx, id, left + 1, top + 1, w - 2, h - 1.5, true);
+  ctx.clip();
+
+  const bodyGloss = ctx.createLinearGradient(left, top, left + w, top);
+  bodyGloss.addColorStop(0, 'rgba(255,255,255,0.22)');
+  bodyGloss.addColorStop(0.18, 'rgba(255,255,255,0.08)');
+  bodyGloss.addColorStop(0.45, 'rgba(255,255,255,0.0)');
+  bodyGloss.addColorStop(0.84, 'rgba(180,220,255,0.03)');
+  bodyGloss.addColorStop(1, 'rgba(220,235,255,0.16)');
+  ctx.fillStyle = bodyGloss;
+  ctx.fillRect(left, top, w, h);
+
+  // Crisp left vertical specular streak & bottom meniscus curve
+  const stripX = left + w * 0.15;
+  const stripTop = top + h * (id === 'classic' ? 0.06 : 0.24);
+  const stripBot = top + h * (id === 'cocktail' ? 0.64 : 0.84);
+  ctx.strokeStyle = 'rgba(255,255,255,0.34)';
+  ctx.lineWidth = Math.max(1.4, w * 0.055);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(stripX, stripTop);
+  ctx.lineTo(stripX, stripBot);
+  ctx.stroke();
+
+  if (id !== 'cocktail') {
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = Math.max(1.2, w * 0.04);
+    ctx.beginPath();
+    ctx.arc(left + w / 2, top + h - w * 0.44, Math.max(2, w * 0.30), Math.PI * 0.16, Math.PI * 0.66);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  if (id === 'classic') {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.42)';
+    ctx.lineWidth = Math.max(1.6, w * 0.048);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(left - w * 0.04, top);
+    ctx.lineTo(left + w * 1.04, top);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
 function drawTubeOnCtx(ctx, cx, cy, w, h, angle, bands, waveState, opts) {
   opts = opts || {};
   const shapeId = opts.shapeId || _activeBottleShape();
@@ -1040,6 +1091,7 @@ function drawTubeOnCtx(ctx, cx, cy, w, h, angle, bands, waveState, opts) {
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     _strokeOpenVessel(ctx, shapeId, left, top, w, h);
+    _drawGlassDepthGloss(ctx, shapeId, left, top, w, h);
     _drawVesselAccents(ctx, shapeId, left, top, w, h, opts);
   }
 
@@ -2416,7 +2468,13 @@ function _updateRewardedAdButtons() {
     const btn = pairs[i].btn, meta = pairs[i].meta;
     if (!btn) continue;
     const main = btn.querySelector('.reward-btn-main');
-    if (main) main.textContent = 'Watch ad: +' + st.rewardAmount + ' coins';
+    if (main) {
+      const isCompact = btn === dom.btnHomeFreeCoins ||
+        !!(main.getAttribute && main.getAttribute('data-compact') === '1');
+      main.textContent = isCompact
+        ? ('+' + st.rewardAmount)
+        : ('Watch ad: +' + st.rewardAmount + ' coins');
+    }
     if (st.remainingToday <= 0) {
       btn.disabled = true;
       if (meta) meta.textContent = '0/' + st.dailyLimit + ' today';
@@ -2526,6 +2584,7 @@ function _drawCollectionCardThumb(canvas, kind, item) {
       ctx.lineWidth = 1.8;
       ctx.lineJoin = 'round'; ctx.lineCap = 'round';
       _strokeOpenVessel(ctx, item.id, xs[i] - bw / 2, cy - bh, bw, bh);
+      _drawGlassDepthGloss(ctx, item.id, xs[i] - bw / 2, cy - bh, bw, bh);
       _drawVesselAccents(ctx, item.id, xs[i] - bw / 2, cy - bh, bw, bh, { shopPreview: true });
       ctx.restore();
     }
@@ -2563,6 +2622,7 @@ function _drawCollectionCardThumb(canvas, kind, item) {
       ctx.save();
       ctx.strokeStyle = '#d4d0ea'; ctx.lineWidth = 1.7;
       _strokeOpenVessel(ctx, 'classic', left, top, bw, bh);
+      _drawGlassDepthGloss(ctx, 'classic', left, top, bw, bh);
       ctx.restore();
     }
   }
@@ -2617,6 +2677,7 @@ function _renderShop() {
         Sound.select();
         Economy.selectTheme(it.id, highestLvl);
         _initBg();
+        if (_st.mode === 'home') _renderHomeSceneFrame(performance.now());
         Toast.show('Theme: ' + it.name);
         _renderShop();
         return;
@@ -2673,200 +2734,385 @@ let _homeSceneRaf = null;
 
 function _paintHomeWorkshop(ctx, W, H, tSec) {
   ctx.clearRect(0, 0, W, H);
+  const t = _reducedMotion() ? 0 : tSec;
+  const themeId = (typeof Economy !== 'undefined' && Economy.getActiveTheme)
+    ? Economy.getActiveTheme().id
+    : 'doodle';
+
+  // Rich atelier stone-violet studio wall
   const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, '#3a2257');
-  bg.addColorStop(0.55, '#593b78');
-  bg.addColorStop(1, '#261444');
+  bg.addColorStop(0, '#2a1548');
+  bg.addColorStop(0.52, '#472b6b');
+  bg.addColorStop(1, '#180a2e');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-  // Arched studio windows + soft sunlit rays
+  // Subtle architectural stone arch alcove behind centerpiece
+  const cx = W * 0.50;
+  ctx.save();
+  const alcoveG = ctx.createRadialGradient(cx, H * 0.45, 20, cx, H * 0.48, Math.max(W * 0.55, 210));
+  alcoveG.addColorStop(0, 'rgba(138, 92, 214, 0.28)');
+  alcoveG.addColorStop(0.6, 'rgba(72, 38, 122, 0.14)');
+  alcoveG.addColorStop(1, 'rgba(18, 8, 36, 0)');
+  ctx.fillStyle = alcoveG;
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+
+  // Arched leaded studio windows revealing the active Theme world outside
   ctx.save();
   for (let wIdx = 0; wIdx < 2; wIdx++) {
-    const wx = wIdx === 0 ? W * 0.25 : W * 0.80;
-    const wy = H * 0.28, ww = W * 0.19, wh = H * 0.16;
-    const wg = ctx.createLinearGradient(wx, wy, wx, wy + wh);
-    wg.addColorStop(0, '#fce9b5');
-    wg.addColorStop(1, '#b8d7f5');
-    ctx.fillStyle = wg;
-    ctx.beginPath();
-    ctx.arc(wx, wy + ww / 2, ww / 2, Math.PI, 0);
-    ctx.lineTo(wx + ww / 2, wy + wh);
-    ctx.lineTo(wx - ww / 2, wy + wh);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(72,42,96,0.65)'; ctx.lineWidth = 3; ctx.stroke();
+    const wx = wIdx === 0 ? W * 0.22 : W * 0.78;
+    const wy = H * 0.255;
+    const ww = Math.min(84, W * 0.205);
+    const wh = Math.min(138, H * 0.165);
+    const left = wx - ww / 2;
 
-    // Sunbeam shaft gently pulsing
-    const beamAlpha = 0.08 + 0.03 * Math.sin(tSec * 1.1 + wIdx);
-    ctx.fillStyle = 'rgba(255, 240, 200, ' + beamAlpha.toFixed(3) + ')';
+    function traceWindow() {
+      ctx.beginPath();
+      ctx.arc(wx, wy + ww / 2, ww / 2, Math.PI, 0);
+      ctx.lineTo(wx + ww / 2, wy + wh);
+      ctx.lineTo(left, wy + wh);
+      ctx.closePath();
+    }
+
+    ctx.save();
+    traceWindow();
+    ctx.clip();
+    if (typeof _paintSceneTheme === 'function') {
+      ctx.save();
+      ctx.translate(left, wy);
+      _paintSceneTheme(ctx, themeId, ww, wh, true);
+      ctx.restore();
+    }
+    const sunTint = ctx.createLinearGradient(left, wy, left, wy + wh);
+    sunTint.addColorStop(0, 'rgba(255, 244, 210, 0.22)');
+    sunTint.addColorStop(1, 'rgba(255, 232, 180, 0.04)');
+    ctx.fillStyle = sunTint;
+    ctx.fillRect(left, wy, ww, wh);
+
+    // Delicate leaded mullions
+    ctx.strokeStyle = 'rgba(42, 22, 68, 0.55)';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(wx - ww * 0.4, wy + wh);
-    ctx.lineTo(wx + ww * 0.4, wy + wh);
-    ctx.lineTo(wx + ww * 0.9, H * 0.72);
-    ctx.lineTo(wx - ww * 0.9, H * 0.72);
-    ctx.closePath(); ctx.fill();
+    ctx.moveTo(wx, wy); ctx.lineTo(wx, wy + wh);
+    ctx.moveTo(left, wy + wh * 0.44); ctx.lineTo(left + ww, wy + wh * 0.44);
+    ctx.moveTo(left, wy + wh * 0.72); ctx.lineTo(left + ww, wy + wh * 0.72);
+    ctx.stroke();
+    ctx.restore();
+
+    // Stone beveled arch frame
+    traceWindow();
+    ctx.strokeStyle = 'rgba(218, 195, 255, 0.45)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Volumetric sunbeam shafts breathing softly onto pedestal
+    const beamAlpha = 0.055 + 0.025 * Math.sin(t * 1.15 + wIdx * 1.4);
+    ctx.fillStyle = 'rgba(255, 238, 190, ' + beamAlpha.toFixed(3) + ')';
+    ctx.beginPath();
+    ctx.moveTo(left + ww * 0.08, wy + wh);
+    ctx.lineTo(left + ww * 0.92, wy + wh);
+    ctx.lineTo(wx + ww * 1.15, H * 0.72);
+    ctx.lineTo(wx - ww * 1.15, H * 0.72);
+    ctx.closePath();
+    ctx.fill();
   }
   ctx.restore();
 
-  // Curved glass potion tubes overhead with animated rising bubbles
+  // Overhead glossy alchemy glass conduits with animated liquid beads
   ctx.save();
   ctx.lineCap = 'round';
-  ctx.strokeStyle = 'rgba(255, 190, 90, 0.28)'; ctx.lineWidth = Math.max(16, W * 0.048);
-  ctx.beginPath(); ctx.moveTo(0, H * 0.18); ctx.quadraticCurveTo(W * 0.28, H * 0.08, W * 0.48, 0); ctx.stroke();
-  ctx.strokeStyle = 'rgba(244, 143, 177, 0.26)'; ctx.lineWidth = Math.max(14, W * 0.042);
-  ctx.beginPath(); ctx.moveTo(W * 0.22, H * 0.27); ctx.quadraticCurveTo(W * 0.62, H * 0.22, W, H * 0.12); ctx.stroke();
-  for (let b = 0; b < 5; b++) {
-    const p = ((tSec * 0.18 + b * 0.2) % 1);
-    const bx = W * (0.24 + p * 0.72);
-    const by = H * (0.26 - p * 0.13);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
-    ctx.beginPath(); ctx.arc(bx, by, 2.5 + (b % 2), 0, Math.PI * 2); ctx.fill();
+  const conduits = [
+    { x0: -10, y0: H * 0.145, cx0: W * 0.25, cy0: H * 0.065, x1: W * 0.50, y1: -8, core: 'rgba(255, 138, 76, 0.55)', w: Math.max(15, W * 0.044), dir: 1 },
+    { x0: W * 0.22, y0: H * 0.215, cx0: W * 0.62, cy0: H * 0.165, x1: W + 10, y1: H * 0.095, core: 'rgba(236, 72, 153, 0.45)', w: Math.max(13, W * 0.038), dir: -1 },
+  ];
+  for (let cIdx = 0; cIdx < conduits.length; cIdx++) {
+    const cd = conduits[cIdx];
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+    ctx.lineWidth = cd.w + 4;
+    ctx.beginPath(); ctx.moveTo(cd.x0, cd.y0); ctx.quadraticCurveTo(cd.cx0, cd.cy0, cd.x1, cd.y1); ctx.stroke();
+
+    ctx.strokeStyle = cd.core;
+    ctx.lineWidth = cd.w * 0.72;
+    ctx.beginPath(); ctx.moveTo(cd.x0, cd.y0); ctx.quadraticCurveTo(cd.cx0, cd.cy0, cd.x1, cd.y1); ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cd.x0, cd.y0 - cd.w * 0.22); ctx.quadraticCurveTo(cd.cx0, cd.cy0 - cd.w * 0.22, cd.x1, cd.y1 - cd.w * 0.22); ctx.stroke();
+
+    for (let b = 0; b < 4; b++) {
+      let u = (t * 0.16 + b * 0.25) % 1;
+      if (cd.dir < 0) u = 1 - u;
+      const iu = 1 - u;
+      const bx = iu * iu * cd.x0 + 2 * iu * u * cd.cx0 + u * u * cd.x1;
+      const by = iu * iu * cd.y0 + 2 * iu * u * cd.cy0 + u * u * cd.y1;
+      ctx.fillStyle = 'rgba(255, 248, 225, 0.72)';
+      ctx.beginPath(); ctx.arc(bx, by, 2.4 + (b % 2), 0, Math.PI * 2); ctx.fill();
+    }
   }
   ctx.restore();
 
-  // Swaying festival bunting flags across rafters
+  // Tidily draped studio bunting flags well below top pill/wallet
   const flagColors = ['#ff6b6b', '#ffd93d', '#6bcb77', '#4fc3f7', '#ce93d8'];
-  for (let f = 0; f < 6; f++) {
-    const fx = W * (0.14 + f * 0.145);
-    const fy = H * 0.14 + Math.sin(f * 0.6) * 8;
-    const sway = Math.sin(tSec * 1.9 + f * 0.7) * 3.2;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 232, 180, 0.40)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(W * 0.08, H * 0.158);
+  ctx.quadraticCurveTo(cx, H * 0.188, W * 0.92, H * 0.158);
+  ctx.stroke();
+  for (let f = 0; f < 7; f++) {
+    const u = (f + 0.5) / 7;
+    const fx = W * (0.11 + u * 0.78);
+    const fy = H * 0.158 + Math.sin(u * Math.PI) * (H * 0.016);
+    const sway = Math.sin(t * 1.9 + f * 0.8) * 2.4;
     ctx.fillStyle = flagColors[f % flagColors.length];
     ctx.beginPath();
-    ctx.moveTo(fx - 10, fy);
-    ctx.lineTo(fx + 10, fy + 2);
-    ctx.lineTo(fx + sway, fy + 18);
-    ctx.closePath(); ctx.fill();
+    ctx.moveTo(fx - 7.5, fy);
+    ctx.lineTo(fx + 7.5, fy + 0.8);
+    ctx.lineTo(fx + sway, fy + 14);
+    ctx.closePath();
+    ctx.fill();
   }
+  ctx.restore();
 
-  // Left glowing cauldron w/ soft rising mist
+  // Left bubbling cauldron + Right reagent shelf scroll/vial
   ctx.save();
-  ctx.fillStyle = '#3c2559';
-  ctx.beginPath(); ctx.ellipse(W * 0.08, H * 0.56, 36, 30, 0, 0, Math.PI * 2); ctx.fill();
-  const mistA = 0.22 + 0.12 * Math.sin(tSec * 2.0);
+  ctx.fillStyle = '#331d52';
+  ctx.beginPath(); ctx.ellipse(W * 0.09, H * 0.575, 32, 24, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(179, 136, 255, 0.4)'; ctx.lineWidth = 2; ctx.stroke();
+  const mistA = 0.22 + 0.10 * Math.sin(t * 2.0);
   ctx.fillStyle = 'rgba(224, 64, 251, ' + mistA.toFixed(3) + ')';
-  ctx.beginPath(); ctx.ellipse(W * 0.08, H * 0.50 - Math.sin(tSec * 1.5) * 4, 28, 12, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(W * 0.09, H * 0.535 - Math.sin(t * 1.6) * 3, 24, 9, 0, 0, Math.PI * 2); ctx.fill();
+  // Mini stool & teal vial on right edge
+  ctx.fillStyle = '#5a3a31';
+  ctx.fillRect(W * 0.86, H * 0.56, 36, 8);
+  ctx.fillStyle = '#4dd0e1';
+  ctx.fillRect(W * 0.89, H * 0.538, 12, 22);
+  ctx.fillStyle = '#d7a86e';
+  ctx.fillRect(W * 0.892, H * 0.533, 8, 5);
   ctx.restore();
 
-  // Wooden pedestal altar in center
-  const cx = W * 0.50, pedY = H * 0.61;
-  const rx = Math.min(165, W * 0.42), ry = 28;
+  // Carved Stone & Oak Rune Pedestal Altar
+  const pedY = H * 0.635;
+  const rx = Math.min(168, W * 0.43), ry = 26;
   ctx.save();
-  ctx.fillStyle = '#4e312c';
+  const pedGlow = ctx.createRadialGradient(cx, pedY - 18, 12, cx, pedY - 12, rx * 0.92);
+  pedGlow.addColorStop(0, 'rgba(255, 200, 90, 0.28)');
+  pedGlow.addColorStop(0.55, 'rgba(236, 72, 153, 0.14)');
+  pedGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = pedGlow;
+  ctx.beginPath(); ctx.ellipse(cx, pedY - 14, rx * 0.92, 54, 0, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = '#432825';
   ctx.beginPath(); ctx.ellipse(cx, pedY + 14, rx, ry + 6, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#754e41';
+  const topWood = ctx.createLinearGradient(cx - rx, pedY - ry, cx + rx, pedY + ry);
+  topWood.addColorStop(0, '#805548');
+  topWood.addColorStop(0.5, '#6a443a');
+  topWood.addColorStop(1, '#4b2f2a');
+  ctx.fillStyle = topWood;
   ctx.beginPath(); ctx.ellipse(cx, pedY, rx * 0.94, ry, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = 'rgba(255, 224, 130, 0.35)'; ctx.lineWidth = 2; ctx.stroke();
-  // Glowing rune badge on front rim
-  const runeGlow = 0.7 + 0.3 * Math.sin(tSec * 2.4);
+  ctx.strokeStyle = 'rgba(255, 224, 130, 0.42)'; ctx.lineWidth = 2; ctx.stroke();
+
+  const runeGlow = 0.72 + 0.28 * Math.sin(t * 2.4);
   ctx.fillStyle = 'rgba(255, 213, 79, ' + runeGlow.toFixed(2) + ')';
-  ctx.beginPath(); ctx.moveTo(cx, pedY + 14); ctx.lineTo(cx + 8, pedY + 24); ctx.lineTo(cx, pedY + 34); ctx.lineTo(cx - 8, pedY + 24); ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(cx, pedY + 14); ctx.lineTo(cx + 8, pedY + 23);
+  ctx.lineTo(cx, pedY + 32); ctx.lineTo(cx - 8, pedY + 23);
+  ctx.closePath();
+  ctx.fill();
   ctx.restore();
 
-  // Crystal Heart Potion Flask centered on altar (sloshing liquid + fruit sparkles)
-  const hCx = cx - W * 0.04, hBot = pedY - 4, hScale = Math.min(1.05, W / 370);
-  const hW = 128 * hScale, hH = 126 * hScale;
+  // ---- OPTION A HERO: MIX & POUR PRISM VESSELS ----
+  const sc = Math.min(1.06, Math.max(0.76, W / 375));
+  const chBot = pedY - 3;
+  const chW = 94 * sc, chH = 112 * sc;
+  const bowlTop = chBot - chH * 0.86;
+  const bowlRimW = chW * 0.82;
+  const liqSurfaceY = chBot - chH * 0.47;
+
+  // 1) Central Prism Mixing Chalice silhouette + faceted glow
   ctx.save();
-  function traceHeart() {
+  function traceChaliceBowl() {
     ctx.beginPath();
-    ctx.moveTo(hCx, hBot);
-    ctx.bezierCurveTo(hCx - hW * 0.62, hBot - hH * 0.28, hCx - hW * 0.62, hBot - hH * 0.88, hCx - hW * 0.22, hBot - hH * 0.88);
-    ctx.bezierCurveTo(hCx - hW * 0.06, hBot - hH * 0.88, hCx, hBot - hH * 0.72, hCx, hBot - hH * 0.72);
-    ctx.bezierCurveTo(hCx, hBot - hH * 0.72, hCx + hW * 0.06, hBot - hH * 0.88, hCx + hW * 0.22, hBot - hH * 0.88);
-    ctx.bezierCurveTo(hCx + hW * 0.62, hBot - hH * 0.88, hCx + hW * 0.62, hBot - hH * 0.28, hCx, hBot);
+    ctx.moveTo(cx - bowlRimW * 0.5, bowlTop);
+    ctx.quadraticCurveTo(cx - chW * 0.58, chBot - chH * 0.34, cx - chW * 0.14, chBot - chH * 0.14);
+    ctx.lineTo(cx + chW * 0.14, chBot - chH * 0.14);
+    ctx.quadraticCurveTo(cx + chW * 0.58, chBot - chH * 0.34, cx + bowlRimW * 0.5, bowlTop);
     ctx.closePath();
   }
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
-  traceHeart(); ctx.fill();
+  // Fluted base stem & crystal foot
+  ctx.fillStyle = 'rgba(218, 232, 255, 0.24)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(cx - chW * 0.10, chBot - chH * 0.14);
+  ctx.lineTo(cx - chW * 0.28, chBot);
+  ctx.lineTo(cx + chW * 0.28, chBot);
+  ctx.lineTo(cx + chW * 0.10, chBot - chH * 0.14);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
 
+  // Glass bowl interior fill
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+  traceChaliceBowl();
+  ctx.fill();
+
+  // Clipped swirling blended fusion liquid inside chalice
   ctx.save();
-  traceHeart(); ctx.clip();
-  const liqTop = hBot - hH * 0.56;
-  const liqG = ctx.createLinearGradient(0, liqTop, 0, hBot);
-  liqG.addColorStop(0, '#ffe082');
-  liqG.addColorStop(0.55, '#ffb74d');
-  liqG.addColorStop(1, '#ff7043');
-  ctx.fillStyle = liqG;
+  traceChaliceBowl();
+  ctx.clip();
+  const mixG = ctx.createLinearGradient(cx - chW * 0.4, liqSurfaceY, cx + chW * 0.4, chBot);
+  mixG.addColorStop(0, '#ffe082');
+  mixG.addColorStop(0.45, '#ff8a65');
+  mixG.addColorStop(1, '#e91e63');
+  ctx.fillStyle = mixG;
   ctx.beginPath();
-  ctx.moveTo(hCx - hW, hBot + 5);
-  for (let px = hCx - hW; px <= hCx + hW; px += 4) {
-    const wy = liqTop + Math.sin((px - hCx) * 0.06 + tSec * 2.3) * 3.5;
-    ctx.lineTo(px, wy);
+  ctx.moveTo(cx - chW, chBot + 4);
+  for (let px = cx - chW; px <= cx + chW; px += 4) {
+    const wave = Math.sin((px - cx) * 0.085 + t * 2.8) * 3.0 + Math.cos((px - cx) * 0.05 - t * 2.1) * 1.5;
+    ctx.lineTo(px, liqSurfaceY + wave);
   }
-  ctx.lineTo(hCx + hW, hBot + 5); ctx.closePath(); ctx.fill();
+  ctx.lineTo(cx + chW, chBot + 4);
+  ctx.closePath();
+  ctx.fill();
 
-  // Floating fruit-orb accents inside potion
-  ctx.fillStyle = '#fff59d';
-  ctx.beginPath(); ctx.arc(hCx - 22 * hScale, liqTop + 26 + Math.sin(tSec * 1.7) * 3, 6 * hScale, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#ff5252';
-  ctx.beginPath(); ctx.arc(hCx - 28 * hScale, liqTop + 12 + Math.cos(tSec * 2.1) * 2.5, 5 * hScale, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.65)';
-  for (let b = 0; b < 4; b++) {
-    const by = hBot - ((tSec * 22 + b * 25) % (hH * 0.48));
-    ctx.beginPath(); ctx.arc(hCx + (b - 1.5) * 16 * hScale, by, 2.2, 0, Math.PI * 2); ctx.fill();
+  // Surface specular sheen + effervescent rising pearls
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+  ctx.beginPath();
+  ctx.ellipse(cx, liqSurfaceY + 2, chW * 0.32, 3.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(255, 249, 196, 0.78)';
+  for (let b = 0; b < 5; b++) {
+    const by = (chBot - chH * 0.16) - ((t * 24 + b * 14) % (chH * 0.30));
+    const bx = cx + Math.sin(b * 2.1 + t * 1.4) * (chW * 0.24);
+    ctx.beginPath(); ctx.arc(bx, by, 1.8 + (b % 2) * 0.9, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
 
-  traceHeart();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)'; ctx.lineWidth = 2.6; ctx.stroke();
-  // Glass neck & specular curve
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)'; ctx.lineWidth = 2.4;
-  ctx.strokeRect(hCx - 14 * hScale, hBot - hH * 1.02, 28 * hScale, hH * 0.14);
+  // Faceted crystal rim & cylindrical glare on chalice
+  traceChaliceBowl();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(cx - chW * 0.30, bowlTop + chH * 0.10);
+  ctx.quadraticCurveTo(cx - chW * 0.34, chBot - chH * 0.38, cx - chW * 0.15, chBot - chH * 0.20);
+  ctx.stroke();
   ctx.restore();
 
-  // Original Cute Alchemist Wizard Kitty Mascot on right side of pedestal
-  const kCx = cx + W * 0.17, kBot = pedY + 4 + Math.sin(tSec * 2.2) * 2.2, s = hScale;
-  ctx.save();
-  // Cape & body
-  ctx.fillStyle = '#5e35b1';
-  ctx.beginPath();
-  ctx.moveTo(kCx - 24 * s, kBot); ctx.lineTo(kCx + 24 * s, kBot);
-  ctx.lineTo(kCx + 15 * s, kBot - 36 * s); ctx.lineTo(kCx - 15 * s, kBot - 36 * s);
-  ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#f5a25d';
-  ctx.beginPath(); ctx.ellipse(kCx, kBot - 16 * s, 14 * s, 16 * s, 0, 0, Math.PI * 2); ctx.fill();
-  // Head + ears
-  ctx.beginPath(); ctx.arc(kCx, kBot - 40 * s, 18 * s, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(kCx - 16 * s, kBot - 48 * s); ctx.lineTo(kCx - 18 * s, kBot - 63 * s); ctx.lineTo(kCx - 5 * s, kBot - 54 * s); ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(kCx + 16 * s, kBot - 48 * s); ctx.lineTo(kCx + 18 * s, kBot - 63 * s); ctx.lineTo(kCx + 5 * s, kBot - 54 * s); ctx.closePath(); ctx.fill();
-  // Eyes (periodic cute blink)
-  const blinking = Math.sin(tSec * 0.85) > 0.96;
-  ctx.fillStyle = '#2c1708';
-  if (blinking) {
-    ctx.fillRect(kCx - 9 * s, kBot - 41 * s, 5 * s, 2 * s);
-    ctx.fillRect(kCx + 4 * s, kBot - 41 * s, 5 * s, 2 * s);
-  } else {
-    ctx.beginPath(); ctx.arc(kCx - 7 * s, kBot - 40 * s, 2.8 * s, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(kCx + 7 * s, kBot - 40 * s, 2.8 * s, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#fff';
-    ctx.beginPath(); ctx.arc(kCx - 8 * s, kBot - 41 * s, 1 * s, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(kCx + 6 * s, kBot - 41 * s, 1 * s, 0, Math.PI * 2); ctx.fill();
+  // 2) Twin Tilted Pouring Crystal Flasks + Animated Curved Liquid Ribbons
+  const pourFlasks = [
+    { side: -1, x: cx - 94 * sc, y: bowlTop - 42 * sc, bobOffset: 0.0, topCol: '#ff7597', botCol: '#d81b60', streamTop: '#ff5277', dstX: cx - 18 * sc },
+    { side:  1, x: cx + 94 * sc, y: bowlTop - 42 * sc, bobOffset: 1.7, topCol: '#fff176', botCol: '#fb8c00', streamTop: '#ffd54f', dstX: cx + 18 * sc },
+  ];
+  for (let i = 0; i < pourFlasks.length; i++) {
+    const pf = pourFlasks[i];
+    const bob = Math.sin(t * 1.55 + pf.bobOffset) * 3.8;
+    const tilt = -pf.side * (0.62 + 0.035 * Math.sin(t * 1.9 + pf.bobOffset));
+    const fW = 36 * sc, fH = 66 * sc;
+
+    // Local mouth tip offset in rotated flask space
+    const lipLocalY = -fH * 0.56;
+    const spoutX = pf.x - Math.sin(tilt) * lipLocalY - pf.side * 4 * sc;
+    const spoutY = pf.y + bob + Math.cos(tilt) * lipLocalY + 2 * sc;
+
+    // Curved luminous pouring stream entering chalice liquid surface
+    const ctrlX = (spoutX + pf.dstX) * 0.5 - pf.side * 12 * sc;
+    const ctrlY = spoutY + (liqSurfaceY - spoutY) * 0.22;
+    ctx.save();
+    const stG = ctx.createLinearGradient(spoutX, spoutY, pf.dstX, liqSurfaceY);
+    stG.addColorStop(0, pf.streamTop);
+    stG.addColorStop(1, 'rgba(255, 224, 150, 0.92)');
+    ctx.strokeStyle = stG;
+    ctx.lineWidth = Math.max(4, 5.8 * sc);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(spoutX, spoutY);
+    ctx.quadraticCurveTo(ctrlX, ctrlY, pf.dstX, liqSurfaceY + 2);
+    ctx.stroke();
+
+    // Inner bright highlight filament & falling stream beads
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.58)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    for (let d = 0; d < 2; d++) {
+      const su = (t * 0.95 + d * 0.5 + i * 0.25) % 1;
+      const isu = 1 - su;
+      const dx = isu * isu * spoutX + 2 * isu * su * ctrlX + su * su * pf.dstX;
+      const dy = isu * isu * spoutY + 2 * isu * su * ctrlY + su * su * (liqSurfaceY + 2);
+      ctx.fillStyle = '#fffde7';
+      ctx.beginPath(); ctx.arc(dx, dy, 2.2 * sc, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Impact splash ring on chalice liquid
+    const splashR = (5 + Math.sin(t * 5.2 + i * 2) * 2) * sc;
+    ctx.strokeStyle = 'rgba(255, 245, 196, 0.72)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(pf.dstX, liqSurfaceY + 1, splashR, splashR * 0.36, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Draw Tilted Crystal Pour Flask
+    ctx.save();
+    ctx.translate(pf.x, pf.y + bob);
+    ctx.rotate(tilt);
+
+    function tracePourBottle() {
+      ctx.beginPath();
+      ctx.moveTo(-fW * 0.22, -fH * 0.56);
+      ctx.lineTo(fW * 0.22, -fH * 0.56);
+      ctx.lineTo(fW * 0.22, -fH * 0.28);
+      ctx.quadraticCurveTo(fW * 0.56, -fH * 0.02, fW * 0.44, fH * 0.28);
+      ctx.quadraticCurveTo(fW * 0.32, fH * 0.46, 0, fH * 0.46);
+      ctx.quadraticCurveTo(-fW * 0.32, fH * 0.46, -fW * 0.44, fH * 0.28);
+      ctx.quadraticCurveTo(-fW * 0.56, -fH * 0.02, -fW * 0.22, -fH * 0.28);
+      ctx.closePath();
+    }
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+    tracePourBottle();
+    ctx.fill();
+
+    ctx.save();
+    tracePourBottle();
+    ctx.clip();
+    ctx.rotate(-tilt);
+    const flG = ctx.createLinearGradient(0, -18 * sc, 0, 28 * sc);
+    flG.addColorStop(0, pf.topCol);
+    flG.addColorStop(1, pf.botCol);
+    ctx.fillStyle = flG;
+    ctx.fillRect(-fH, -4 * sc, fH * 2, fH * 1.4);
+    ctx.restore();
+
+    tracePourBottle();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.82)';
+    ctx.lineWidth = 2.1;
+    ctx.stroke();
+
+    // Specular side highlight on flask shoulder
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-fW * 0.28, -fH * 0.04);
+    ctx.lineTo(-fW * 0.24, fH * 0.24);
+    ctx.stroke();
+    ctx.restore();
   }
-  // Pointy Wizard Hat with gold band
-  ctx.fillStyle = '#673ab7';
-  ctx.beginPath(); ctx.ellipse(kCx, kBot - 54 * s, 24 * s, 6 * s, -0.06, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(kCx - 16 * s, kBot - 55 * s); ctx.lineTo(kCx + 6 * s, kBot - 84 * s); ctx.lineTo(kCx + 15 * s, kBot - 55 * s);
-  ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(kCx - 13 * s, kBot - 57 * s); ctx.lineTo(kCx + 13 * s, kBot - 56 * s); ctx.stroke();
-  // Wand & glowing tip spark
-  const wandTipX = kCx - 29 * s, wandTipY = kBot - 46 * s;
-  ctx.strokeStyle = '#8d6e63'; ctx.lineWidth = 2.6;
-  ctx.beginPath(); ctx.moveTo(kCx - 12 * s, kBot - 24 * s); ctx.lineTo(wandTipX, wandTipY); ctx.stroke();
-  const sparkR = (4.5 + Math.sin(tSec * 5.0) * 2.0) * s;
-  const sg = ctx.createRadialGradient(wandTipX, wandTipY, 0, wandTipX, wandTipY, sparkR * 2.5);
-  sg.addColorStop(0, 'rgba(255, 245, 157, 0.95)');
-  sg.addColorStop(1, 'rgba(255, 213, 79, 0)');
-  ctx.fillStyle = sg;
-  ctx.beginPath(); ctx.arc(wandTipX, wandTipY, sparkR * 2.5, 0, Math.PI * 2); ctx.fill();
-  ctx.restore();
 
-  // Floating ambient stardust motes
-  for (let m = 0; m < 10; m++) {
-    const mx = W * ((0.08 + m * 0.095 + Math.sin(tSec * 0.4 + m) * 0.03) % 1);
-    const my = H * (0.72 - ((tSec * 0.05 + m * 0.11) % 0.62));
-    const ma = 0.25 + 0.35 * Math.sin(tSec * 2.0 + m);
-    ctx.fillStyle = 'rgba(255, 224, 130, ' + Math.max(0.05, ma).toFixed(2) + ')';
+  // Floating warm alchemy stardust motes
+  for (let m = 0; m < 12; m++) {
+    const mx = W * ((0.06 + m * 0.084 + Math.sin(t * 0.45 + m) * 0.03) % 1);
+    const my = H * (0.72 - ((t * 0.048 + m * 0.105) % 0.56));
+    const ma = 0.22 + 0.34 * Math.sin(t * 2.1 + m);
+    ctx.fillStyle = m % 3 === 0
+      ? ('rgba(179, 229, 252, ' + Math.max(0.05, ma).toFixed(2) + ')')
+      : ('rgba(255, 224, 130, ' + Math.max(0.05, ma).toFixed(2) + ')');
     ctx.beginPath(); ctx.arc(mx, my, 1.5 + (m % 2), 0, Math.PI * 2); ctx.fill();
   }
 }
@@ -4332,7 +4578,7 @@ function _initBg() {
 function _drawDoodlePattern(ctx, W, H, isMini) {
   // Draw simple line-art doodles at ~5% opacity, tiled
   ctx.save();
-  ctx.strokeStyle = isMini ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.05)';
+  ctx.strokeStyle = isMini ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.095)';
   ctx.lineWidth = 1.2;
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
 
