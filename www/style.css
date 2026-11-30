@@ -9,7 +9,7 @@
 html, body {
   height: 100%; overflow: hidden;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background: linear-gradient(145deg, #0a0a1e 0%, #141432 40%, #0c1824 100%);
+  background: #12082b;
   color: #e0e0e0;
   -webkit-user-select: none; user-select: none;
   touch-action: manipulation;
@@ -457,7 +457,8 @@ body.reduce-effects .home-coin-pill.wallet-bump { animation: none; }
    GAME SCREEN
    =================================================================== */
 #app {
-  position: relative; height: 100%; width: 100%;
+  position: relative; z-index: 5; height: 100%; width: 100%;
+  background: transparent;
 }
 
 /* Full-viewport animation overlay canvas */
@@ -1080,7 +1081,7 @@ body.reduce-effects .flying-coin          { display: none; }
 /* Background ambient canvas */
 #bg-canvas {
   position: fixed; inset: 0; width: 100%; height: 100%;
-  z-index: -1; pointer-events: none;
+  z-index: 1; pointer-events: none;
 }
 
 /* Progress bar */

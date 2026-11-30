@@ -2962,6 +2962,7 @@ function _showGame(title) {
   dom.homeScreen.classList.add('hidden');
   dom.app.classList.remove('hidden');
   dom.hudLevel.textContent = title;
+  _initBg();
   _initOverlay();
   Sound.startAmbience();
   _startRaf();
