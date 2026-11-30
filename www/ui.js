@@ -1972,6 +1972,7 @@ const dom = {
   homeDailyCaption: $('home-daily-caption'),
   homeSceneCanvas:  $('home-scene-canvas'),
   modesOverlay:     $('modes-overlay'),
+  realmJourneyList: $('realm-journey-list'),
   btnCloseModes:    $('btn-close-modes'),
   btnModesDaily:    $('btn-modes-daily'),
   tubeArea:         $('tube-area'),
@@ -2219,7 +2220,7 @@ function _applySettings() {
 function _bindEvents() {
   dom.btnPlay.addEventListener('click',         () => { Sound.select(); _startLevel(_st.levelNum); });
   dom.btnDaily.addEventListener('click',        () => { Sound.select(); _startDaily(); });
-  if (dom.btnHomeModes)     dom.btnHomeModes.addEventListener('click',  () => { Sound.select(); _showOverlay(dom.modesOverlay, true); });
+  if (dom.btnHomeModes)     dom.btnHomeModes.addEventListener('click',  () => { Sound.select(); _renderRealmJourney(); _showOverlay(dom.modesOverlay, true); });
   if (dom.btnCloseModes)    dom.btnCloseModes.addEventListener('click', () => { Sound.select(); _showOverlay(dom.modesOverlay, false); });
   if (dom.btnModesDaily)    dom.btnModesDaily.addEventListener('click', () => { Sound.select(); _showOverlay(dom.modesOverlay, false); _startDaily(); });
   if (dom.btnHomeRemoveAds) dom.btnHomeRemoveAds.addEventListener('click', _buyRemoveAds);
@@ -2761,7 +2762,7 @@ function _paintHomeWorkshop(ctx, W, H, tSec) {
   // Arched leaded studio windows revealing the active Theme world outside
   ctx.save();
   for (let wIdx = 0; wIdx < 2; wIdx++) {
-    const wx = wIdx === 0 ? W * 0.22 : W * 0.78;
+    const wx = cx + (wIdx === 0 ? -1 : 1) * Math.min(138, W * 0.28);
     const wy = H * 0.255;
     const ww = Math.min(84, W * 0.205);
     const wh = Math.min(138, H * 0.165);
@@ -2876,21 +2877,24 @@ function _paintHomeWorkshop(ctx, W, H, tSec) {
   }
   ctx.restore();
 
-  // Left bubbling cauldron + Right reagent shelf scroll/vial
+  // Left bubbling cauldron + Right reagent shelf scroll/vial (clamped near stage on wide displays)
+  const propSpan = Math.min(182, W * 0.41);
+  const caulX = cx - propSpan;
+  const stoolX = cx + propSpan - 22;
   ctx.save();
   ctx.fillStyle = '#331d52';
-  ctx.beginPath(); ctx.ellipse(W * 0.09, H * 0.575, 32, 24, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(caulX, H * 0.575, 32, 24, 0, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = 'rgba(179, 136, 255, 0.4)'; ctx.lineWidth = 2; ctx.stroke();
   const mistA = 0.22 + 0.10 * Math.sin(t * 2.0);
   ctx.fillStyle = 'rgba(224, 64, 251, ' + mistA.toFixed(3) + ')';
-  ctx.beginPath(); ctx.ellipse(W * 0.09, H * 0.535 - Math.sin(t * 1.6) * 3, 24, 9, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(caulX, H * 0.535 - Math.sin(t * 1.6) * 3, 24, 9, 0, 0, Math.PI * 2); ctx.fill();
   // Mini stool & teal vial on right edge
   ctx.fillStyle = '#5a3a31';
-  ctx.fillRect(W * 0.86, H * 0.56, 36, 8);
+  ctx.fillRect(stoolX, H * 0.56, 36, 8);
   ctx.fillStyle = '#4dd0e1';
-  ctx.fillRect(W * 0.89, H * 0.538, 12, 22);
+  ctx.fillRect(stoolX + 12, H * 0.538, 12, 22);
   ctx.fillStyle = '#d7a86e';
-  ctx.fillRect(W * 0.892, H * 0.533, 8, 5);
+  ctx.fillRect(stoolX + 14, H * 0.533, 8, 5);
   ctx.restore();
 
   // Carved Stone & Oak Rune Pedestal Altar
@@ -2941,17 +2945,50 @@ function _paintHomeWorkshop(ctx, W, H, tSec) {
     ctx.quadraticCurveTo(cx + chW * 0.58, chBot - chH * 0.34, cx + bowlRimW * 0.5, bowlTop);
     ctx.closePath();
   }
-  // Fluted base stem & crystal foot
-  ctx.fillStyle = 'rgba(218, 232, 255, 0.24)';
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
-  ctx.lineWidth = 2.2;
+  // Sculpted Gold & Crystal Goblet Stem connecting bowl cleanly onto oak altar
+  ctx.save();
+  // Golden base ring flush on pedestal surface
+  const baseRingG = ctx.createLinearGradient(cx - chW * 0.28, chBot - 6, cx + chW * 0.28, chBot + 2);
+  baseRingG.addColorStop(0, '#ffd54f');
+  baseRingG.addColorStop(0.5, '#fff3b0');
+  baseRingG.addColorStop(1, '#c67c00');
+  ctx.fillStyle = baseRingG;
   ctx.beginPath();
-  ctx.moveTo(cx - chW * 0.10, chBot - chH * 0.14);
-  ctx.lineTo(cx - chW * 0.28, chBot);
-  ctx.lineTo(cx + chW * 0.28, chBot);
-  ctx.lineTo(cx + chW * 0.10, chBot - chH * 0.14);
+  ctx.ellipse(cx, chBot - 1, chW * 0.25, 6.5 * sc, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(110, 62, 0, 0.78)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Fluted pinched crystal stem with inner light core (no bare grey triangle)
+  const stemTop = chBot - chH * 0.145;
+  const stemBot = chBot - 2.5 * sc;
+  const stemMid = (stemTop + stemBot) * 0.5;
+  const stemG = ctx.createLinearGradient(cx - chW * 0.12, stemTop, cx + chW * 0.12, stemBot);
+  stemG.addColorStop(0, 'rgba(255, 240, 200, 0.45)');
+  stemG.addColorStop(0.5, 'rgba(179, 229, 252, 0.30)');
+  stemG.addColorStop(1, 'rgba(255, 213, 79, 0.42)');
+  ctx.fillStyle = stemG;
+  ctx.beginPath();
+  ctx.moveTo(cx - chW * 0.08, stemTop);
+  ctx.quadraticCurveTo(cx - chW * 0.03, stemMid, cx - chW * 0.16, stemBot);
+  ctx.lineTo(cx + chW * 0.16, stemBot);
+  ctx.quadraticCurveTo(cx + chW * 0.03, stemMid, cx + chW * 0.08, stemTop);
   ctx.closePath();
-  ctx.fill(); ctx.stroke();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.76)';
+  ctx.lineWidth = 1.9;
+  ctx.stroke();
+
+  // Golden jewel collar joining stem to chalice bowl
+  ctx.fillStyle = '#ffd54f';
+  ctx.beginPath();
+  ctx.ellipse(cx, stemTop, chW * 0.11, 3.6 * sc, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#9a5800';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  ctx.restore();
 
   // Glass bowl interior fill
   ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
@@ -4241,6 +4278,8 @@ function _showWinOverlayAnimated(stars, moves, par, code, cheer, usedExtraTube) 
   dom.winInfo.innerHTML = 'Moves: <strong>0</strong> &nbsp;|&nbsp; Par: <strong>' + par + '</strong>';
   if (dom.winExtraBadge) {
     dom.winExtraBadge.classList.toggle('hidden', !usedExtraTube);
+    const infoRow = dom.winExtraBadge.parentNode;
+    if (infoRow && infoRow.classList) infoRow.classList.toggle('hidden', !usedExtraTube);
   }
   _updateWinUnlockMeters();
   if (dom.btnNext) {
@@ -4716,11 +4755,45 @@ function _drawHintArrow(ctx, now) {
    =================================================================== */
 function _updateProgress() {
   if (!dom.progressText || !dom.progressFill) return;
+  const cfg = typeof getLevelConfig === 'function' ? getLevelConfig(_st.levelNum) : null;
+  if (cfg && typeof PROGRESSION_REALMS !== 'undefined') {
+    const r = PROGRESSION_REALMS[cfg.realmIndex - 1];
+    const span = r && isFinite(r.end) ? (r.end - r.start + 1) : 15;
+    const done = r ? Math.max(0, Math.min(span, _st.levelNum - r.start)) : 0;
+    dom.progressText.textContent = cfg.realmName + ' \u2022 Lv. ' + _st.levelNum;
+    dom.progressFill.style.width = ((done / span) * 100).toFixed(1) + '%';
+    return;
+  }
   var ws = 10;
   var done = Math.max(0, (_st.levelNum - 1) % ws);
   var wn = Math.floor((_st.levelNum - 1) / ws) + 1;
   dom.progressText.textContent = done + ' / ' + ws + '  \u2022  World ' + wn;
   dom.progressFill.style.width = (done / ws * 100) + '%';
+}
+
+function _renderRealmJourney() {
+  const listEl = dom.realmJourneyList;
+  if (!listEl || typeof PROGRESSION_REALMS === 'undefined') return;
+  listEl.innerHTML = '';
+  const curLvl = _st.levelNum || 1;
+  const bestLvl = (typeof Economy !== 'undefined' && Economy.getHighestLevel)
+    ? Math.max(curLvl, Economy.getHighestLevel())
+    : curLvl;
+  for (let i = 0; i < PROGRESSION_REALMS.length; i++) {
+    const r = PROGRESSION_REALMS[i];
+    const isDone = isFinite(r.end) && bestLvl > r.end;
+    const isCur = curLvl >= r.start && curLvl <= r.end;
+    const row = document.createElement('div');
+    row.className = 'realm-row' + (isDone ? ' is-done' : (isCur ? ' is-current' : ''));
+    const spanTxt = isFinite(r.end) ? ('Lv. ' + r.start + '–' + r.end) : ('Lv. ' + r.start + '+');
+    row.innerHTML =
+      '<div class="realm-row-left">' +
+        '<span class="realm-idx-pill">' + (isDone ? '✓' : r.index) + '</span>' +
+        '<span class="realm-name">' + r.name + '</span>' +
+      '</div>' +
+      '<span class="realm-span">' + (isCur ? ('Current \u2022 ' + spanTxt) : spanTxt) + '</span>';
+    listEl.appendChild(row);
+  }
 }
 
 function _checkMilestone() {
