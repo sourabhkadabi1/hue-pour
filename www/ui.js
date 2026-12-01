@@ -2549,26 +2549,29 @@ function _switchShopTab(tab) {
   _renderShop();
 }
 
-function _makeLockOverlay(labelText, isCoinPrice) {
+function _makeLockOverlay(labelText, isCoinPrice, earlyPriceOpt, canAffordEarlyOpt) {
   const ov = document.createElement('div');
   ov.className = 'col-lock-overlay';
+  const coinSvg =
+    '<svg class="coin-icon-svg" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">' +
+      '<circle cx="12" cy="12" r="10.5" fill="#ffd54f" stroke="#f57f17" stroke-width="1.6"/>' +
+      '<path d="M12 7.2C13.9 10 15.2 11.7 15.2 13.4a3.2 3.2 0 1 1-6.4 0c0-1.7 1.3-3.4 3.2-6.2z" fill="#e65100"/>' +
+    '</svg>';
   const lockSvg =
-    '<svg class="col-lock-svg" viewBox="0 0 24 24" width="32" height="32" aria-hidden="true">' +
+    '<svg class="col-lock-svg" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">' +
       '<path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>' +
       '<rect x="5" y="10.5" width="14" height="10.5" rx="2.5" fill="#fff"/>' +
       '<circle cx="12" cy="15.5" r="1.4" fill="#180b38"/>' +
     '</svg>';
   if (isCoinPrice) {
     ov.innerHTML = lockSvg +
-      '<span class="col-price-pill">' +
-        '<svg class="coin-icon-svg" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">' +
-          '<circle cx="12" cy="12" r="10.5" fill="#ffd54f" stroke="#f57f17" stroke-width="1.6"/>' +
-          '<path d="M12 7.2C13.9 10 15.2 11.7 15.2 13.4a3.2 3.2 0 1 1-6.4 0c0-1.7 1.3-3.4 3.2-6.2z" fill="#e65100"/>' +
-        '</svg>' +
-        '<span>' + labelText + '</span>' +
-      '</span>';
+      '<span class="col-price-pill">' + coinSvg + '<span>' + labelText + '</span></span>';
   } else {
-    ov.innerHTML = lockSvg + '<span class="col-lock-level">' + labelText + '</span>';
+    const earlyHtml = earlyPriceOpt > 0
+      ? ('<span class="col-early-coin-pill' + (canAffordEarlyOpt ? ' is-affordable' : '') + '">' +
+          coinSvg + '<span>' + earlyPriceOpt + '</span></span>')
+      : '';
+    ov.innerHTML = lockSvg + '<span class="col-lock-level">' + labelText + '</span>' + earlyHtml;
   }
   return ov;
 }
@@ -2650,6 +2653,7 @@ function _renderShop() {
   grid.innerHTML = '';
 
   const highestLvl = Math.max(_st.levelNum || 1, Economy.getHighestLevel ? Economy.getHighestLevel() : 1);
+  const bal = _getCoinBalance();
   let items = [];
   if (_shopTab === 'theme') items = Economy.getThemes(highestLvl);
   else if (_shopTab === 'tube') items = Economy.getTubes(highestLvl);
@@ -2667,6 +2671,11 @@ function _renderShop() {
     _drawCollectionCardThumb(cvs, _shopTab, it);
     card.appendChild(cvs);
 
+    const nameLbl = document.createElement('span');
+    nameLbl.className = 'col-card-label';
+    nameLbl.textContent = it.name;
+    card.appendChild(nameLbl);
+
     if (it.active) {
       const chk = document.createElement('span');
       chk.className = 'col-check-badge';
@@ -2677,22 +2686,53 @@ function _renderShop() {
     const isUnlocked = _shopTab === 'color' ? !!it.owned : !!it.unlocked;
     if (!isUnlocked) {
       const lockMsg = _shopTab === 'color' ? String(it.price) : ('LEVEL ' + it.unlockLevel);
-      card.appendChild(_makeLockOverlay(lockMsg, _shopTab === 'color'));
+      const earlyPrice = _shopTab === 'color' ? 0 : (it.price || 0);
+      card.appendChild(_makeLockOverlay(lockMsg, _shopTab === 'color', earlyPrice, bal >= earlyPrice));
     }
 
     card.addEventListener('click', () => {
       if (_shopTab === 'theme') {
-        if (!it.unlocked) { Toast.show('Unlocks at Level ' + it.unlockLevel + '!'); return; }
+        if (!it.unlocked) {
+          const prev = _getCoinBalance();
+          const res = Economy.buyTheme ? Economy.buyTheme(it.id, highestLvl) : { ok: false, price: it.price || 300 };
+          if (!res.ok) {
+            Toast.show('Reach Level ' + it.unlockLevel + ' (or ' + (res.price || 300) + ' coins)');
+            return;
+          }
+          Sound.coinSpend();
+          _animateWalletCount(prev, res.balance);
+          _onCoinBalanceChanged();
+          _initBg();
+          if (_st.mode === 'home') _renderHomeSceneFrame(performance.now());
+          Toast.show('Unlocked ' + it.name + '!');
+          _renderShop();
+          return;
+        }
         Sound.select();
         Economy.selectTheme(it.id, highestLvl);
         _initBg();
         if (_st.mode === 'home') _renderHomeSceneFrame(performance.now());
+        if (dom.realmsView && !dom.realmsView.classList.contains('hidden')) _renderRealmsView();
         Toast.show('Theme: ' + it.name);
         _renderShop();
         return;
       }
       if (_shopTab === 'tube') {
-        if (!it.unlocked) { Toast.show('Unlocks at Level ' + it.unlockLevel + '!'); return; }
+        if (!it.unlocked) {
+          const prev = _getCoinBalance();
+          const res = Economy.buyTube ? Economy.buyTube(it.id, highestLvl) : { ok: false, price: it.price || 250 };
+          if (!res.ok) {
+            Toast.show('Reach Level ' + it.unlockLevel + ' (or ' + (res.price || 250) + ' coins)');
+            return;
+          }
+          Sound.coinSpend();
+          _animateWalletCount(prev, res.balance);
+          _onCoinBalanceChanged();
+          if (_st.mode !== 'home') _renderTubesAll();
+          Toast.show('Unlocked ' + it.name + '!');
+          _renderShop();
+          return;
+        }
         Sound.select();
         Economy.selectTube(it.id, highestLvl);
         if (_st.mode !== 'home') _renderTubesAll();
@@ -4409,13 +4449,35 @@ function _renderUnlockMeter(kind, info, rowEl, labelEl, fillEl, fracEl, cardBtn,
     _drawCollectionCardThumb(cvsEl, kind, thumbItem);
   }
   if (cardBtn) {
+    const highestLvl = Math.max(_st.levelNum || 1, (typeof Economy !== 'undefined' && Economy.getHighestLevel) ? Economy.getHighestLevel() : 1);
+    const activeObj = typeof Economy !== 'undefined' ? (kind === 'tube' ? Economy.getActiveTube(highestLvl) : Economy.getActiveTheme(highestLvl)) : null;
+    const isEquippedNow = !!(info.justUnlocked && activeObj && activeObj.id === info.item.id);
+    cardBtn.classList.toggle('is-equipped', isEquippedNow);
+    if (newBadgeEl && isEquippedNow) newBadgeEl.textContent = '✓';
+    else if (newBadgeEl) newBadgeEl.textContent = 'NEW!';
+
     cardBtn.onclick = () => {
       if (info.justUnlocked && typeof Economy !== 'undefined') {
         Sound.select();
-        if (kind === 'tube') { Economy.selectTube(info.item.id); Toast.show('Equipped ' + info.item.name + '!'); }
-        else { Economy.selectTheme(info.item.id); _initBg(); Toast.show('Theme: ' + info.item.name + '!'); }
+        const curLvl = Math.max(_st.levelNum || 1, Economy.getHighestLevel ? Economy.getHighestLevel() : 1);
+        if (kind === 'tube') {
+          Economy.selectTube(info.item.id, curLvl);
+          _renderTubesAll();
+          Toast.show('Equipped ' + info.item.name + '!');
+        } else {
+          Economy.selectTheme(info.item.id, curLvl);
+          _initBg();
+          Toast.show('Theme: ' + info.item.name + '!');
+        }
+        cardBtn.classList.add('is-equipped');
+        if (newBadgeEl) newBadgeEl.textContent = '✓';
       } else {
-        Toast.show('Unlocks at Level ' + info.unlockLevel + '!');
+        const earlyCost = typeof Economy !== 'undefined' && Economy.CONFIG && Economy.CONFIG.spend
+          ? (kind === 'tube' ? Economy.CONFIG.spend.tubeUnlock : Economy.CONFIG.spend.themeUnlock)
+          : 0;
+        Toast.show(earlyCost > 0
+          ? ('Unlocks at Level ' + info.unlockLevel + ' (or ' + earlyCost + ' coins in Shop)')
+          : ('Unlocks at Level ' + info.unlockLevel + '!'));
       }
     };
   }
@@ -5007,17 +5069,35 @@ function _renderRealmsView() {
       const themeItem = Economy.getThemes(frontier).find(t => t.id === meta.themeId);
       const thBtn = document.createElement('button');
       thBtn.type = 'button';
-      thBtn.className = 'rw-theme-btn';
-      thBtn.textContent = themeItem && themeItem.unlocked ? ('Apply ' + themeItem.name) : ('Preview Theme');
+      thBtn.className = 'rw-theme-btn' + (themeItem && themeItem.active ? ' is-active' : '');
+      if (themeItem && themeItem.unlocked) {
+        thBtn.textContent = themeItem.active ? ('✓ ' + themeItem.name) : ('Apply ' + themeItem.name);
+      } else {
+        const thLvl = themeItem ? themeItem.unlockLevel : r.start;
+        const thPrice = themeItem ? themeItem.price : 300;
+        thBtn.textContent = '🔒 Lv.' + thLvl + ' · 🪙' + thPrice;
+      }
       thBtn.addEventListener('click', () => {
-        Sound.select();
         if (themeItem && themeItem.unlocked) {
+          Sound.select();
           Economy.selectTheme(meta.themeId, frontier);
           _initBg();
           Toast.show('Theme equipped: ' + themeItem.name);
-        } else {
-          Toast.show('Theme unlocks at Level ' + (themeItem ? themeItem.unlockLevel : r.start));
+          _renderRealmsView();
+          return;
         }
+        const prev = _getCoinBalance();
+        const res = Economy.buyTheme ? Economy.buyTheme(meta.themeId, frontier) : { ok: false, price: 300 };
+        if (!res.ok) {
+          Toast.show('Theme unlocks at Level ' + (themeItem ? themeItem.unlockLevel : r.start) + ' (or ' + (res.price || 300) + ' coins)');
+          return;
+        }
+        Sound.coinSpend();
+        _animateWalletCount(prev, res.balance);
+        _onCoinBalanceChanged();
+        _initBg();
+        Toast.show('Unlocked & equipped ' + res.item.name + '!');
+        _renderRealmsView();
       });
       actRow.appendChild(thBtn);
       footer.appendChild(actRow);

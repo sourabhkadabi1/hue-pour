@@ -19,6 +19,8 @@ const Economy = (() => {
       palettes:       'hue_pour_palettes',
       themes:         'hue_pour_themes',
       tubes:          'hue_pour_tubes',
+      unlockedThemes: 'hue_pour_unlocked_themes',
+      unlockedTubes:  'hue_pour_unlocked_tubes',
       highestLevel:   'hue_pour_highest_level',
       lastRewardedAt: 'hue_pour_last_rewarded_at',
       realmChests:    'hue_pour_realm_chests',
@@ -38,6 +40,8 @@ const Economy = (() => {
       extraUndosCount: 3,
       extraTube:       100,
       colorPalette:    800,
+      themeUnlock:     300,
+      tubeUnlock:      250,
     },
     free: {
       hintsPerLevel: 1,
@@ -67,13 +71,13 @@ const Economy = (() => {
       { id: 'doodle',     name: 'Alchemist Night',  unlockLevel: 1,   bgTop: '#12082b', bgBot: '#1d1242', hill1: '#23154d', hill2: '#170d36', accent: '#7c4dff' },
       { id: 'forest',     name: 'Emerald Woods',    unlockLevel: 1,   bgTop: '#7be3b5', bgBot: '#1b5e4a', hill1: '#144d3c', hill2: '#0b2d23', accent: '#69f0ae' },
       { id: 'nightwoods', name: 'Moonlit Pines',    unlockLevel: 20,  bgTop: '#1d1a4e', bgBot: '#0d0c28', hill1: '#29245e', hill2: '#13103a', accent: '#b388ff' },
-      { id: 'sunset',     name: 'Crimson Canyon',   unlockLevel: 40,  bgTop: '#6d1b4b', bgBot: '#29102e', hill1: '#8e2d4a', hill2: '#46162d', accent: '#ff8a65' },
-      { id: 'desert',     name: 'Golden Pyramids',  unlockLevel: 60,  bgTop: '#70422b', bgBot: '#2a1617', hill1: '#8f5534', hill2: '#48241b', accent: '#ffd54f' },
+      { id: 'sunset',     name: 'Crimson Canyon',   unlockLevel: 31,  bgTop: '#6d1b4b', bgBot: '#29102e', hill1: '#8e2d4a', hill2: '#46162d', accent: '#ff8a65' },
+      { id: 'desert',     name: 'Golden Pyramids',  unlockLevel: 51,  bgTop: '#70422b', bgBot: '#2a1617', hill1: '#8f5534', hill2: '#48241b', accent: '#ffd54f' },
+      { id: 'skyline',    name: 'Midnight City',    unlockLevel: 76,  bgTop: '#1d1649', bgBot: '#0b0822', hill1: '#2d2466', hill2: '#181242', accent: '#ff80ab' },
       { id: 'cosmos',     name: 'Starlit Planets',  unlockLevel: 80,  bgTop: '#15123c', bgBot: '#09071d', hill1: '#2b326c', hill2: '#161844', accent: '#4fc3f7' },
-      { id: 'skyline',    name: 'Midnight City',    unlockLevel: 100, bgTop: '#1d1649', bgBot: '#0b0822', hill1: '#2d2466', hill2: '#181242', accent: '#ff80ab' },
-      { id: 'lilypad',    name: 'Jade Pond',        unlockLevel: 120, bgTop: '#134e4a', bgBot: '#08272b', hill1: '#1b6b61', hill2: '#0e3c38', accent: '#80cbc4' },
-      { id: 'abyss',      name: 'Sunken Reef',      unlockLevel: 140, bgTop: '#122c57', bgBot: '#061129', hill1: '#183e75', hill2: '#0b1e42', accent: '#4dd0e1' },
-      { id: 'aurora',     name: 'Aurora Peaks',     unlockLevel: 160, bgTop: '#141e46', bgBot: '#0a0f26', hill1: '#1b3b6f', hill2: '#0f2042', accent: '#a7ffeb' },
+      { id: 'abyss',      name: 'Sunken Reef',      unlockLevel: 126, bgTop: '#122c57', bgBot: '#061129', hill1: '#183e75', hill2: '#0b1e42', accent: '#4dd0e1' },
+      { id: 'lilypad',    name: 'Jade Pond',        unlockLevel: 151, bgTop: '#134e4a', bgBot: '#08272b', hill1: '#1b6b61', hill2: '#0e3c38', accent: '#80cbc4' },
+      { id: 'aurora',     name: 'Aurora Peaks',     unlockLevel: 176, bgTop: '#141e46', bgBot: '#0a0f26', hill1: '#1b3b6f', hill2: '#0f2042', accent: '#a7ffeb' },
     ],
     palettes: [
       {
@@ -203,14 +207,14 @@ const Economy = (() => {
     realms: [
       { index: 1,  worldArt: 'meadow',  themeId: 'forest',     hues: ['RED', 'YELLOW', 'BLUE', 'ORANGE', 'GREEN', 'PURPLE'],            midCoins: 60,  finCoins: 120, desc: 'Sunlit springs & primary fusion basics' },
       { index: 2,  worldArt: 'grove',   themeId: 'nightwoods', hues: ['RED', 'YELLOW', 'BLUE', 'ORANGE', 'GREEN', 'PURPLE'],            midCoins: 75,  finCoins: 140, desc: 'Moonlit pines & layered 3-target pours' },
-      { index: 3,  worldArt: 'caverns', themeId: 'doodle',     hues: ['RED', 'YELLOW', 'BLUE', 'ORANGE', 'GREEN', 'PURPLE'],            midCoins: 90,  finCoins: 160, desc: 'Glowing crystal vaults with 1 spare tube' },
+      { index: 3,  worldArt: 'caverns', themeId: 'sunset',     hues: ['RED', 'YELLOW', 'BLUE', 'ORANGE', 'GREEN', 'PURPLE'],            midCoins: 90,  finCoins: 160, desc: 'Crimson caverns with 1 spare tube' },
       { index: 4,  worldArt: 'oasis',   themeId: 'desert',     hues: ['VERMILION', 'AMBER', 'LIME', 'TEAL', 'INDIGO', 'MAGENTA'],       midCoins: 110, finCoins: 180, desc: 'Golden pyramids unveiling 6 tertiary hues' },
       { index: 5,  worldArt: 'neon',    themeId: 'skyline',    hues: ['VERMILION', 'TEAL', 'INDIGO', 'MAGENTA', 'ORANGE', 'AMBER'],     midCoins: 125, finCoins: 200, desc: 'Midnight skyscrapers & 5-target alchemy' },
       { index: 6,  worldArt: 'cosmos',  themeId: 'cosmos',     hues: ['YELLOW', 'BLUE', 'PURPLE', 'TEAL', 'AMBER', 'MAGENTA'],          midCoins: 140, finCoins: 220, desc: 'Ringed nebula orbits & six-bottle mastery' },
       { index: 7,  worldArt: 'sunken',  themeId: 'abyss',      hues: ['BLUE', 'TEAL', 'GREEN', 'LIME', 'INDIGO', 'MAGENTA'],            midCoins: 160, finCoins: 240, desc: 'Bioluminescent reefs & sunken relics' },
-      { index: 8,  worldArt: 'candy',   themeId: 'sunset',     hues: ['RED', 'VERMILION', 'ORANGE', 'AMBER', 'YELLOW', 'MAGENTA'],      midCoins: 180, finCoins: 260, desc: 'Crimson canyon clouds & eight-tube craft' },
+      { index: 8,  worldArt: 'candy',   themeId: 'lilypad',    hues: ['RED', 'VERMILION', 'ORANGE', 'AMBER', 'YELLOW', 'MAGENTA'],      midCoins: 180, finCoins: 260, desc: 'Floating sanctuary & eight-tube craft' },
       { index: 9,  worldArt: 'aurora',  themeId: 'aurora',     hues: ['LIME', 'TEAL', 'BLUE', 'INDIGO', 'PURPLE', 'MAGENTA'],           midCoins: 200, finCoins: 300, desc: 'Shining polar peaks & grand nine-target runs' },
-      { index: 10, worldArt: 'lotus',   themeId: 'lilypad',    hues: ['RED', 'ORANGE', 'YELLOW', 'GREEN', 'TEAL', 'PURPLE'],            midCoins: 220, finCoins: 350, desc: 'Infinite emerald sanctuary for Grand Alchemists' },
+      { index: 10, worldArt: 'lotus',   themeId: 'doodle',     hues: ['RED', 'ORANGE', 'YELLOW', 'GREEN', 'TEAL', 'PURPLE'],            midCoins: 220, finCoins: 350, desc: 'Infinite starlit studio for Grand Alchemists' },
     ],
   };
 
@@ -448,31 +452,82 @@ const Economy = (() => {
     return true;
   }
 
-  /* ---------- Themes (Backgrounds, unlocked by level) ---------- */
+  /* ---------- Themes & Bottles (unlocked by level or early Coin buy) ---------- */
   let _memActiveTheme = 'doodle';
+  let _memActiveTube = 'classic';
+  const _memEarly = { theme: [], tube: [] };
 
-  function _getActiveId(key, items, defId, levelNow) {
+  function _earlyStorageKey(kind) {
+    return kind === 'theme' ? CONFIG.storageKeys.unlockedThemes : CONFIG.storageKeys.unlockedTubes;
+  }
+
+  function _getEarlyUnlockedIds(kind) {
+    const k = kind === 'theme' ? 'theme' : 'tube';
+    const raw = _readJSON(_earlyStorageKey(k), null);
+    if (Array.isArray(raw)) {
+      _memEarly[k] = raw.slice();
+      return _memEarly[k];
+    }
+    return _memEarly[k].slice();
+  }
+
+  function _saveEarlyUnlockedIds(kind, arr) {
+    const k = kind === 'theme' ? 'theme' : 'tube';
+    _memEarly[k] = arr.slice();
+    _writeJSON(_earlyStorageKey(k), _memEarly[k]);
+  }
+
+  function _isItemUnlocked(kind, item, levelNow) {
+    if (!item) return false;
+    if (levelNow >= item.unlockLevel) return true;
+    return _getEarlyUnlockedIds(kind).includes(item.id);
+  }
+
+  function _getActiveId(kind, key, items, defId, levelNow) {
     const raw = _readRaw(key) || defId;
     const lvl = levelNow !== undefined ? levelNow : getHighestLevel();
     const found = items.find(it => it.id === raw);
-    if (found && lvl >= found.unlockLevel) return found.id;
+    if (found && _isItemUnlocked(kind, found, lvl)) return found.id;
     return items[0].id;
+  }
+
+  function _buyCollectionItem(kind, id, levelOpt) {
+    const isTheme = kind === 'theme';
+    const list = isTheme ? CONFIG.themes : CONFIG.tubes;
+    const found = list.find(it => it.id === id);
+    if (!found) return { ok: false, reason: 'not_found' };
+    const lvl = levelOpt !== undefined ? levelOpt : getHighestLevel();
+    const price = isTheme ? CONFIG.spend.themeUnlock : CONFIG.spend.tubeUnlock;
+    if (_isItemUnlocked(kind, found, lvl)) {
+      if (isTheme) selectTheme(id, lvl); else selectTube(id, lvl);
+      return { ok: true, alreadyUnlocked: true, balance: getBalance(), item: found };
+    }
+    if (!spend(price)) {
+      return { ok: false, reason: 'insufficient_coins', balance: getBalance(), price };
+    }
+    const ids = _getEarlyUnlockedIds(kind);
+    if (!ids.includes(id)) ids.push(id);
+    _saveEarlyUnlockedIds(kind, ids);
+    if (isTheme) selectTheme(id, lvl); else selectTube(id, lvl);
+    return { ok: true, price, balance: getBalance(), item: found };
   }
 
   function getThemes(levelOpt) {
     const lvl = levelOpt !== undefined ? levelOpt : getHighestLevel();
-    const activeId = _getActiveId(CONFIG.storageKeys.themes, CONFIG.themes, _memActiveTheme, lvl);
+    const activeId = _getActiveId('theme', CONFIG.storageKeys.themes, CONFIG.themes, _memActiveTheme, lvl);
     _memActiveTheme = activeId;
+    const price = CONFIG.spend.themeUnlock;
     return CONFIG.themes.map(t => ({
       id:          t.id,
       name:        t.name,
       unlockLevel: t.unlockLevel,
+      price,
       bgTop:       t.bgTop,
       bgBot:       t.bgBot,
       hill1:       t.hill1,
       hill2:       t.hill2,
       accent:      t.accent,
-      unlocked:    lvl >= t.unlockLevel,
+      unlocked:    _isItemUnlocked('theme', t, lvl),
       active:      activeId === t.id,
     }));
   }
@@ -485,25 +540,28 @@ const Economy = (() => {
   function selectTheme(id, levelOpt) {
     const lvl = levelOpt !== undefined ? levelOpt : getHighestLevel();
     const found = CONFIG.themes.find(t => t.id === id);
-    if (!found || lvl < found.unlockLevel) return false;
+    if (!found || !_isItemUnlocked('theme', found, lvl)) return false;
     _memActiveTheme = found.id;
     _writeRaw(CONFIG.storageKeys.themes, found.id);
     return true;
   }
 
-  /* ---------- Bottles / Tubes (unlocked by level) ---------- */
-  let _memActiveTube = 'classic';
+  function buyTheme(id, levelOpt) {
+    return _buyCollectionItem('theme', id, levelOpt);
+  }
 
   function getTubes(levelOpt) {
     const lvl = levelOpt !== undefined ? levelOpt : getHighestLevel();
-    const activeId = _getActiveId(CONFIG.storageKeys.tubes, CONFIG.tubes, _memActiveTube, lvl);
+    const activeId = _getActiveId('tube', CONFIG.storageKeys.tubes, CONFIG.tubes, _memActiveTube, lvl);
     _memActiveTube = activeId;
+    const price = CONFIG.spend.tubeUnlock;
     return CONFIG.tubes.map(b => ({
       id:          b.id,
       name:        b.name,
       unlockLevel: b.unlockLevel,
+      price,
       accent:      b.accent,
-      unlocked:    lvl >= b.unlockLevel,
+      unlocked:    _isItemUnlocked('tube', b, lvl),
       active:      activeId === b.id,
     }));
   }
@@ -516,21 +574,27 @@ const Economy = (() => {
   function selectTube(id, levelOpt) {
     const lvl = levelOpt !== undefined ? levelOpt : getHighestLevel();
     const found = CONFIG.tubes.find(b => b.id === id);
-    if (!found || lvl < found.unlockLevel) return false;
+    if (!found || !_isItemUnlocked('tube', found, lvl)) return false;
     _memActiveTube = found.id;
     _writeRaw(CONFIG.storageKeys.tubes, found.id);
     return true;
   }
 
+  function buyTube(id, levelOpt) {
+    return _buyCollectionItem('tube', id, levelOpt);
+  }
+
   /* ---------- Unlock Progress Helper (used on Win Screen) ---------- */
   function getNextUnlock(kind, completedLevelNum) {
-    const list = kind === 'theme' ? CONFIG.themes : CONFIG.tubes;
+    const k = kind === 'theme' ? 'theme' : 'tube';
+    const list = k === 'theme' ? CONFIG.themes : CONFIG.tubes;
     const lvl = Math.max(0, Math.floor(Number(completedLevelNum) || 0));
     const exactMatch = list.find(item => item.unlockLevel > 1 && item.unlockLevel === lvl);
     if (exactMatch) {
       return { item: exactMatch, unlockLevel: exactMatch.unlockLevel, current: lvl, justUnlocked: true };
     }
-    const upcoming = list.find(item => item.unlockLevel > lvl);
+    const early = _getEarlyUnlockedIds(k);
+    const upcoming = list.find(item => item.unlockLevel > lvl && !early.includes(item.id));
     if (!upcoming) return null;
     return { item: upcoming, unlockLevel: upcoming.unlockLevel, current: lvl, justUnlocked: false };
   }
@@ -700,9 +764,11 @@ const Economy = (() => {
     getThemes,
     getActiveTheme,
     selectTheme,
+    buyTheme,
     getTubes,
     getActiveTube,
     selectTube,
+    buyTube,
     getNextUnlock,
     getPalettes,
     getActivePalette,

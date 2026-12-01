@@ -1196,6 +1196,10 @@ body.reduce-effects .rw-chest-btn.is-ready { animation: none !important; }
   transition: transform 0.14s;
 }
 .unlock-card-tilt:active { transform: rotate(7deg) scale(0.95); }
+.unlock-card-tilt.is-equipped {
+  border-color: #69f0ae;
+  box-shadow: 0 0 12px rgba(105, 240, 174, 0.55), 0 4px 12px rgba(0,0,0,0.55);
+}
 .unlock-card-tilt canvas { width: 100%; height: 100%; display: block; border-radius: 4px; }
 .unlock-new-badge {
   position: absolute; top: -7px; right: -8px;
@@ -1313,17 +1317,31 @@ body.reduce-effects .unlock-meter-fill { transition: none !important; }
 }
 .col-lock-overlay {
   position: absolute; inset: 0;
-  background: rgba(11, 6, 28, 0.56);
+  background: rgba(11, 6, 28, 0.58);
+  backdrop-filter: blur(1.5px);
   display: flex; flex-direction: column;
-  align-items: center; justify-content: center; gap: 6px;
-  color: #fff; padding: 8px;
+  align-items: center; justify-content: center; gap: 5px;
+  color: #fff; padding: 8px 8px 22px;
 }
 .col-lock-svg {
   filter: drop-shadow(0 2px 6px rgba(0,0,0,0.65));
 }
 .col-lock-level {
   font-size: 13px; font-weight: 900; letter-spacing: 0.4px;
-  text-shadow: 0 2px 4px rgba(0,0,0,0.75);
+  text-shadow: 0 2px 4px rgba(0,0,0,0.85);
+}
+.col-early-coin-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2.5px 9px; border-radius: 999px;
+  background: rgba(25, 14, 52, 0.88);
+  border: 1.5px solid rgba(255, 213, 79, 0.45);
+  color: #ffe082; font-size: 11px; font-weight: 900;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.45);
+}
+.col-early-coin-pill.is-affordable {
+  background: linear-gradient(180deg, #ffe066, #f59e0b);
+  border-color: #fff3b0;
+  color: #361800;
 }
 .col-price-pill {
   display: inline-flex; align-items: center; gap: 5px;
@@ -1334,11 +1352,18 @@ body.reduce-effects .unlock-meter-fill { transition: none !important; }
   box-shadow: 0 2px 0 #1f5378;
 }
 .col-card-label {
-  position: absolute; left: 6px; right: 6px; bottom: 5px;
-  text-align: center; font-size: 10px; font-weight: 700;
-  color: rgba(255,255,255,0.78);
-  text-shadow: 0 1px 3px rgba(0,0,0,0.85);
-  pointer-events: none;
+  position: absolute; left: 0; right: 0; bottom: 0;
+  padding: 12px 6px 5px;
+  background: linear-gradient(180deg, rgba(14,7,34,0) 0%, rgba(14,7,34,0.84) 70%);
+  text-align: center; font-size: 10.5px; font-weight: 800;
+  color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.9);
+  pointer-events: none; z-index: 2;
+}
+.rw-theme-btn.is-active {
+  border-color: #69f0ae;
+  background: rgba(46, 204, 113, 0.22);
+  color: #b9f6ca;
 }
 
 .col-footer {
